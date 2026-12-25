@@ -1,0 +1,35 @@
+{
+  "name": "tr_vendas_diario",
+  "properties": {
+    "description": "Carga diária às 5h. Sem arquivo novo, nada muda.",
+    "runtimeState": "Stopped",
+    "pipelines": [
+      {
+        "pipelineReference": {
+          "referenceName": "pl_master",
+          "type": "PipelineReference"
+        },
+        "parameters": {
+          "p_modo": "incremental"
+        }
+      }
+    ],
+    "type": "ScheduleTrigger",
+    "typeProperties": {
+      "recurrence": {
+        "frequency": "Day",
+        "interval": 1,
+        "startTime": "2027-01-04T05:00:00",
+        "timeZone": "E. South America Standard Time",
+        "schedule": {
+          "hours": [
+            5
+          ],
+          "minutes": [
+            0
+          ]
+        }
+      }
+    }
+  }
+}

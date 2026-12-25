@@ -1,0 +1,210 @@
+{
+  "name": "pl_landing",
+  "properties": {
+    "description": "Move os arquivos de cada entidade da entrada para landing/<entidade>/<lote>/, sem alterá-los.",
+    "activities": [
+      {
+        "name": "Orquestrador",
+        "type": "Lookup",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 60,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "ExcelSource",
+            "storeSettings": {
+              "type": "AzureBlobFSReadSettings",
+              "recursive": false
+            }
+          },
+          "dataset": {
+            "referenceName": "ds_orquestrador",
+            "type": "DatasetReference",
+            "parameters": {
+              "aba": "Landing"
+            }
+          },
+          "firstRowOnly": false
+        }
+      },
+      {
+        "name": "Somente ativos",
+        "type": "Filter",
+        "dependsOn": [
+          {
+            "activity": "Orquestrador",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Orquestrador').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@equals(int(item().Flag), 1)",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "Iterador",
+        "type": "ForEach",
+        "dependsOn": [
+          {
+            "activity": "Somente ativos",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Somente ativos').output.value",
+            "type": "Expression"
+          },
+          "isSequential": false,
+          "activities": [
+            {
+              "name": "Listar entrada",
+              "type": "GetMetadata",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.01:00:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 60,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "dataset": {
+                  "referenceName": "ds_binario",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "container": {
+                      "value": "@item().SourceStorage",
+                      "type": "Expression"
+                    },
+                    "pasta": {
+                      "value": "@item().SourceFolder",
+                      "type": "Expression"
+                    }
+                  }
+                },
+                "fieldList": [
+                  "exists",
+                  "childItems"
+                ],
+                "storeSettings": {
+                  "type": "AzureBlobFSReadSettings",
+                  "recursive": false
+                },
+                "formatSettings": {
+                  "type": "BinaryReadSettings"
+                }
+              }
+            },
+            {
+              "name": "Se houver arquivos",
+              "type": "IfCondition",
+              "dependsOn": [
+                {
+                  "activity": "Listar entrada",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "expression": {
+                  "value": "@if(activity('Listar entrada').output.exists, greater(length(activity('Listar entrada').output.childItems), 0), false)",
+                  "type": "Expression"
+                },
+                "ifTrueActivities": [
+                  {
+                    "name": "Entrada para Landing",
+                    "description": "Cada arquivo só é apagado da entrada depois de copiado.",
+                    "type": "Copy",
+                    "dependsOn": [],
+                    "policy": {
+                      "timeout": "0.01:00:00",
+                      "retry": 2,
+                      "retryIntervalInSeconds": 60,
+                      "secureOutput": false,
+                      "secureInput": false
+                    },
+                    "typeProperties": {
+                      "source": {
+                        "type": "BinarySource",
+                        "storeSettings": {
+                          "type": "AzureBlobFSReadSettings",
+                          "recursive": false,
+                          "wildcardFileName": "*",
+                          "deleteFilesAfterCompletion": true
+                        },
+                        "formatSettings": {
+                          "type": "BinaryReadSettings"
+                        }
+                      },
+                      "sink": {
+                        "type": "BinarySink",
+                        "storeSettings": {
+                          "type": "AzureBlobFSWriteSettings"
+                        }
+                      },
+                      "enableStaging": false
+                    },
+                    "inputs": [
+                      {
+                        "referenceName": "ds_binario",
+                        "type": "DatasetReference",
+                        "parameters": {
+                          "container": {
+                            "value": "@item().SourceStorage",
+                            "type": "Expression"
+                          },
+                          "pasta": {
+                            "value": "@item().SourceFolder",
+                            "type": "Expression"
+                          }
+                        }
+                      }
+                    ],
+                    "outputs": [
+                      {
+                        "referenceName": "ds_binario",
+                        "type": "DatasetReference",
+                        "parameters": {
+                          "container": {
+                            "value": "@item().TargetStorage",
+                            "type": "Expression"
+                          },
+                          "pasta": {
+                            "value": "@concat(item().TargetFolder, '/', pipeline().parameters.p_lote)",
+                            "type": "Expression"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parameters": {
+      "p_lote": {
+        "type": "string"
+      }
+    }
+  }
+}

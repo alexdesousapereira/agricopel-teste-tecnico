@@ -1,0 +1,9 @@
+# Case técnico: lakehouse de vendas
+
+- Requisitos com IDs: `docs/requisitos-case.md`. Fatos medidos: `docs/fonte-dados.md`. Princípios: `.specify/memory/constitution.md`.
+- Cinco pipelines no Data Factory e um notebook por tabela. Não crie pipelines filhos.
+- Regras em `databricks/src/vendas_lakehouse`; os notebooks só as chamam.
+- Rode tudo em Docker (ver `README.md`). Rode os arquivos de teste em contêineres paralelos: `test_cargas.py` leva alguns minutos.
+- `Orquestrador.xlsx` e `arquitetura.excalidraw` são gerados por código. Altere o script, e não o arquivo.
+- Escreva em português do Brasil. Separe FATO, PREMISSA e RECOMENDAÇÃO.
+- Atualize `docs/historico.md` ao fim de cada etapa.

@@ -1,0 +1,25 @@
+name: vendas-lakehouse
+
+# Ambiente local. Em produção, o Data Factory faz a landing e a bronze, e o Databricks a silver e a gold.
+x-base: &base
+  image: vendas-lakehouse-spark:1.0
+  build:
+    context: .
+    dockerfile: local/Dockerfile
+  volumes:
+    - .:/projeto
+    - lake:/lake
+  environment:
+    PARAM_base_path: /lake/{camada}
+
+services:
+  pipeline:
+    <<: *base
+    command: python local/executar_pipeline.py
+
+  testes:
+    <<: *base
+    command: pytest -q -p no:cacheprovider tests
+
+volumes:
+  lake:

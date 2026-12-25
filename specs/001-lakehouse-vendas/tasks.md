@@ -1,0 +1,42 @@
+# Tasks: Lakehouse de vendas
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md) e [data-model.md](data-model.md)
+
+## Phase 1: Setup
+
+- [X] T001 Medir os arquivos e registrar em `docs/fonte-dados.md`
+- [X] T002 Criar o ambiente Docker com Spark e Delta em `local/`
+
+## Phase 2: Foundational
+
+- [X] T003 Gerar `orquestrador/Orquestrador.xlsx`
+- [X] T004 Criar o simulador da landing e da bronze em `local/simular_datafactory.py`
+- [X] T005 Criar as definições em `datafactory/` e o teste de consistência
+
+## Phase 3: User Story 1
+
+- [X] T006 [US1] Implementar as regras em `regras.py`, com testes
+- [X] T007 [US1] Implementar a carga da silver em `silver.py`
+- [X] T008 [US1] Implementar dimensões, fato e relatórios em `gold.py`
+
+## Phase 4: User Story 2
+
+- [X] T009 [US2] Implementar o controle por arquivo em `controle.py`
+- [X] T010 [US2] Testar reenvio, sobreposição, atraso e reprocesso em `tests/test_cargas.py`
+
+## Phase 5: User Story 3
+
+- [X] T011 [US3] Validar a gold em `validacao.py` e no notebook 010
+- [X] T012 [US3] Exportar as evidências
+
+## Phase 6: User Story 4
+
+- [X] T013 [US4] Escrever `02_permissoes.sql`
+- [ ] T014 [US4] Testar o acesso de cada grupo na Azure
+
+## Phase 7: Entrega
+
+- [X] T015 Documentação técnica, ADRs e diagrama
+- [X] T016 Apresentação executiva
+- [X] T018 Simplificar: cinco pipelines e um notebook por tabela
+- [ ] T017 Publicar e executar o Data Factory na Azure, seguindo `docs/implantacao.md`

@@ -1,0 +1,29 @@
+# Requisitos do case
+
+Extraídos de `requisitos/Case_Eng_Dados_Senior_Candidato.pptx` e de `requisitos/Requisitos.txt`. Em caso de dúvida, valem os originais.
+
+| ID | Requisito | Onde é atendido |
+|---|---|---|
+| C01 | Ingerir os três arquivos sem transformação | `pl_landing`, `pl_bronze` |
+| C02 | Registrar data de ingestão e arquivo de origem | Colunas `_dt_ingestao` e `_arquivo_origem` da bronze |
+| C03 | Dados limpos, tipados e com regras explícitas | `regras.py`, notebook 003 |
+| C04 | Vendas enriquecidas com clientes e produtos | `enriquecer_vendas` |
+| C05 | Tabelas prontas para os relatórios, otimizadas | Notebooks 004 a 009 |
+| O01 | Recorrência e reenvio de arquivos | Uma pasta por carga na landing, `id_venda`, `tr_vendas_diario` |
+| O02 | Reprocessar não duplica nem perde, e inválidos não somem | `id_venda`, `vendas_rejeitadas`, conciliação |
+| O03 | Rastrear até o arquivo e a linha | `arquivo_origem` e `linha_origem` na fato |
+| O04 | Acesso por camada, sem credenciais no código | `02_permissoes.sql`, identidades gerenciadas |
+| Q01 | Vendas por país e produto | `rel_vendas_pais_produto` |
+| Q02 | Total e quantidade por tipo de cliente | `rel_desempenho_tipo_cliente` |
+| Q03 | O que revisar se o volume crescer | [Documentação técnica](documentacao-tecnica.md) |
+| Q04 | Data Factory ou Databricks na orquestração | [Documentação técnica](documentacao-tecnica.md) |
+| E01 | Pipeline do ADF em JSON | `datafactory/` |
+| E02 | Código das camadas | `databricks/` |
+| E03 | Documentação técnica | `docs/` |
+| E04 | Evidências de execução | `evidencias/` |
+| E05 | Apresentação executiva de 15 a 20 minutos | `apresentacao/` |
+| P01 | Quatro camadas: landing original, bronze e silver em Parquet, gold em Delta | Arquitetura |
+| P02 | Landing e bronze no Data Factory; silver e gold no Databricks | `datafactory/`, `databricks/` |
+| P03 | Orquestrador em Excel lido pelo Data Factory | `orquestrador/Orquestrador.xlsx` |
+| P04 | Diagrama no estilo do modelo fornecido | `docs/arquitetura/` |
+| P05 | Especificação com o Spec Kit | `specs/`, `.specify/` |

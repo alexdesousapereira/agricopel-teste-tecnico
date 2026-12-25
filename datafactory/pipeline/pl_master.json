@@ -1,0 +1,111 @@
+{
+  "name": "pl_master",
+  "properties": {
+    "description": "Ponto de entrada. Executa as camadas em ordem; uma falha impede a camada seguinte.",
+    "activities": [
+      {
+        "name": "pl_landing",
+        "type": "ExecutePipeline",
+        "dependsOn": [],
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "pl_landing",
+            "type": "PipelineReference"
+          },
+          "waitOnCompletion": true,
+          "parameters": {
+            "p_lote": {
+              "value": "@formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss')",
+              "type": "Expression"
+            }
+          }
+        }
+      },
+      {
+        "name": "pl_bronze",
+        "type": "ExecutePipeline",
+        "dependsOn": [
+          {
+            "activity": "pl_landing",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "pl_bronze",
+            "type": "PipelineReference"
+          },
+          "waitOnCompletion": true,
+          "parameters": {}
+        }
+      },
+      {
+        "name": "pl_silver",
+        "type": "ExecutePipeline",
+        "dependsOn": [
+          {
+            "activity": "pl_bronze",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "pl_silver",
+            "type": "PipelineReference"
+          },
+          "waitOnCompletion": true,
+          "parameters": {
+            "p_modo": {
+              "value": "@pipeline().parameters.p_modo",
+              "type": "Expression"
+            },
+            "p_id_execucao": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            }
+          }
+        }
+      },
+      {
+        "name": "pl_gold",
+        "type": "ExecutePipeline",
+        "dependsOn": [
+          {
+            "activity": "pl_silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "pl_gold",
+            "type": "PipelineReference"
+          },
+          "waitOnCompletion": true,
+          "parameters": {
+            "p_modo": {
+              "value": "@pipeline().parameters.p_modo",
+              "type": "Expression"
+            },
+            "p_id_execucao": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            }
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "p_modo": {
+        "type": "string",
+        "defaultValue": "incremental"
+      }
+    },
+    "concurrency": 1
+  }
+}

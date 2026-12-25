@@ -1,0 +1,79 @@
+{
+  "name": "df_bronze_csv",
+  "properties": {
+    "description": "Refaz a bronze da entidade com todos os arquivos da landing. Mantém as colunas como texto e acrescenta arquivo, linha e data da carga. A primeira linha de dados é a 2, pois a 1 é o cabeçalho.",
+    "type": "MappingDataFlow",
+    "typeProperties": {
+      "sources": [
+        {
+          "dataset": {
+            "referenceName": "ds_csv",
+            "type": "DatasetReference"
+          },
+          "name": "origem"
+        }
+      ],
+      "sinks": [
+        {
+          "dataset": {
+            "referenceName": "ds_parquet",
+            "type": "DatasetReference"
+          },
+          "name": "bronze"
+        }
+      ],
+      "transformations": [
+        {
+          "name": "ordenar",
+          "description": "Guarda a ordem de leitura, em uma única partição"
+        },
+        {
+          "name": "numerar",
+          "description": "Numera as linhas de cada arquivo"
+        },
+        {
+          "name": "linhagem",
+          "description": "Arquivo, linha e data da carga"
+        },
+        {
+          "name": "colunas"
+        }
+      ],
+      "scriptLines": [
+        "parameters{",
+        "     p_arquivos as string",
+        "}",
+        "source(allowSchemaDrift: true,",
+        "     validateSchema: false,",
+        "     inferDriftedColumnTypes: false,",
+        "     ignoreNoFilesFound: false,",
+        "     rowUrlColumn: '_caminho',",
+        "     wildcardPaths:[($p_arquivos)],",
+        "     partitionBy('hash', 1)) ~> origem",
+        "origem keyGenerate(output(_ordem as long),",
+        "     startAt: 1L,",
+        "     stepValue: 1L,",
+        "     partitionBy('hash', 1)) ~> ordenar",
+        "ordenar window(over(_caminho),",
+        "     asc(_ordem, true),",
+        "     _posicao = rowNumber()) ~> numerar",
+        "numerar derive(_arquivo_origem = regexExtract(_caminho, '([^/]+/[^/]+)$', 1),",
+        "     _linha_origem = toLong(_posicao) + 1L,",
+        "     _dt_ingestao = toTimestamp(regexExtract(_caminho, '([0-9]{14})/[^/]+$', 1), 'yyyyMMddHHmmss')) ~> linhagem",
+        "linhagem select(mapColumn(",
+        "          each(match(!in(['_caminho', '_ordem', '_posicao'], name)))",
+        "     ),",
+        "     skipDuplicateMapInputs: true,",
+        "     skipDuplicateMapOutputs: true) ~> colunas",
+        "colunas sink(allowSchemaDrift: true,",
+        "     validateSchema: false,",
+        "     format: 'parquet',",
+        "     compressionCodec: 'snappy',",
+        "     truncate: true,",
+        "     partitionBy('hash', 1),",
+        "     skipDuplicateMapInputs: true,",
+        "     skipDuplicateMapOutputs: true) ~> bronze"
+      ]
+    }
+  }
+}

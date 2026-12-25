@@ -1,0 +1,24 @@
+{
+  "name": "ls_databricks",
+  "properties": {
+    "description": "Job cluster de um nó, criado por notebook a partir de um pool. A política exige acesso pelo Unity Catalog. Autenticação por identidade gerenciada.",
+    "type": "AzureDatabricks",
+    "typeProperties": {
+      "domain": "https://adb-0000000000000000.0.azuredatabricks.net",
+      "authentication": "MSI",
+      "workspaceResourceId": "/subscriptions/<assinatura>/resourceGroups/<grupo>/providers/Microsoft.Databricks/workspaces/<workspace>",
+      "instancePoolId": "<id-do-pool>",
+      "policyId": "<id-da-politica>",
+      "newClusterVersion": "16.4.x-scala2.12",
+      "newClusterNumOfWorker": "0",
+      "newClusterSparkConf": {
+        "spark.databricks.cluster.profile": "singleNode",
+        "spark.master": "local[*]"
+      },
+      "newClusterCustomTags": {
+        "ResourceClass": "SingleNode",
+        "projeto": "vendas-lakehouse"
+      }
+    }
+  }
+}

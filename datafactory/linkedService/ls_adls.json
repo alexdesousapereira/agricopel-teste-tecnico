@@ -1,0 +1,10 @@
+{
+  "name": "ls_adls",
+  "properties": {
+    "description": "ADLS Gen2 com a identidade gerenciada do Data Factory. Sem chave.",
+    "type": "AzureBlobFS",
+    "typeProperties": {
+      "url": "https://stvendaslakehouse.dfs.core.windows.net"
+    }
+  }
+}

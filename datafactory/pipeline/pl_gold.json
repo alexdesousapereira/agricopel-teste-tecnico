@@ -1,0 +1,121 @@
+{
+  "name": "pl_gold",
+  "properties": {
+    "description": "Executa, um por vez, os notebooks da aba Gold, na ordem da planilha.",
+    "activities": [
+      {
+        "name": "Orquestrador",
+        "type": "Lookup",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 60,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "ExcelSource",
+            "storeSettings": {
+              "type": "AzureBlobFSReadSettings",
+              "recursive": false
+            }
+          },
+          "dataset": {
+            "referenceName": "ds_orquestrador",
+            "type": "DatasetReference",
+            "parameters": {
+              "aba": "Gold"
+            }
+          },
+          "firstRowOnly": false
+        }
+      },
+      {
+        "name": "Somente ativos",
+        "type": "Filter",
+        "dependsOn": [
+          {
+            "activity": "Orquestrador",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Orquestrador').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@equals(int(item().Flag), 1)",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "Iterador",
+        "type": "ForEach",
+        "dependsOn": [
+          {
+            "activity": "Somente ativos",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Somente ativos').output.value",
+            "type": "Expression"
+          },
+          "isSequential": true,
+          "activities": [
+            {
+              "name": "Notebook Gold",
+              "type": "DatabricksNotebook",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.01:00:00",
+                "retry": 1,
+                "retryIntervalInSeconds": 60,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "notebookPath": {
+                  "value": "@item().Notebook",
+                  "type": "Expression"
+                },
+                "baseParameters": {
+                  "id_execucao": {
+                    "value": "@pipeline().parameters.p_id_execucao",
+                    "type": "Expression"
+                  },
+                  "modo": {
+                    "value": "@pipeline().parameters.p_modo",
+                    "type": "Expression"
+                  }
+                }
+              },
+              "linkedServiceName": {
+                "referenceName": "ls_databricks",
+                "type": "LinkedServiceReference"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parameters": {
+      "p_modo": {
+        "type": "string",
+        "defaultValue": "incremental"
+      },
+      "p_id_execucao": {
+        "type": "string"
+      }
+    }
+  }
+}

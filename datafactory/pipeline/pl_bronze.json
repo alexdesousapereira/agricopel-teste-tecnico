@@ -1,0 +1,197 @@
+{
+  "name": "pl_bronze",
+  "properties": {
+    "description": "Converte em Parquet os arquivos da landing, uma tabela por entidade.",
+    "activities": [
+      {
+        "name": "Orquestrador",
+        "type": "Lookup",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 60,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "ExcelSource",
+            "storeSettings": {
+              "type": "AzureBlobFSReadSettings",
+              "recursive": false
+            }
+          },
+          "dataset": {
+            "referenceName": "ds_orquestrador",
+            "type": "DatasetReference",
+            "parameters": {
+              "aba": "Bronze"
+            }
+          },
+          "firstRowOnly": false
+        }
+      },
+      {
+        "name": "Somente ativos",
+        "type": "Filter",
+        "dependsOn": [
+          {
+            "activity": "Orquestrador",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Orquestrador').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@equals(int(item().Flag), 1)",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "Iterador",
+        "type": "ForEach",
+        "dependsOn": [
+          {
+            "activity": "Somente ativos",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Somente ativos').output.value",
+            "type": "Expression"
+          },
+          "isSequential": false,
+          "activities": [
+            {
+              "name": "Se for JSON",
+              "type": "IfCondition",
+              "dependsOn": [],
+              "typeProperties": {
+                "expression": {
+                  "value": "@equals(item().SourceFormat, 'json')",
+                  "type": "Expression"
+                },
+                "ifTrueActivities": [
+                  {
+                    "name": "JSON para Parquet",
+                    "type": "ExecuteDataFlow",
+                    "dependsOn": [],
+                    "policy": {
+                      "timeout": "0.01:00:00",
+                      "retry": 2,
+                      "retryIntervalInSeconds": 60,
+                      "secureOutput": false,
+                      "secureInput": false
+                    },
+                    "typeProperties": {
+                      "dataflow": {
+                        "referenceName": "df_bronze_json",
+                        "type": "DataFlowReference",
+                        "parameters": {
+                          "p_arquivos": {
+                            "value": "'@{concat(item().SourceFolder, '/*/*.', item().SourceFormat)}'",
+                            "type": "Expression"
+                          }
+                        },
+                        "datasetParameters": {
+                          "origem": {
+                            "container": {
+                              "value": "@item().SourceStorage",
+                              "type": "Expression"
+                            },
+                            "pasta": {
+                              "value": "@item().SourceFolder",
+                              "type": "Expression"
+                            }
+                          },
+                          "bronze": {
+                            "container": {
+                              "value": "@item().TargetStorage",
+                              "type": "Expression"
+                            },
+                            "pasta": {
+                              "value": "@item().TargetTable",
+                              "type": "Expression"
+                            }
+                          }
+                        }
+                      },
+                      "compute": {
+                        "coreCount": 8,
+                        "computeType": "General"
+                      },
+                      "traceLevel": "Coarse"
+                    }
+                  }
+                ],
+                "ifFalseActivities": [
+                  {
+                    "name": "CSV para Parquet",
+                    "type": "ExecuteDataFlow",
+                    "dependsOn": [],
+                    "policy": {
+                      "timeout": "0.01:00:00",
+                      "retry": 2,
+                      "retryIntervalInSeconds": 60,
+                      "secureOutput": false,
+                      "secureInput": false
+                    },
+                    "typeProperties": {
+                      "dataflow": {
+                        "referenceName": "df_bronze_csv",
+                        "type": "DataFlowReference",
+                        "parameters": {
+                          "p_arquivos": {
+                            "value": "'@{concat(item().SourceFolder, '/*/*.', item().SourceFormat)}'",
+                            "type": "Expression"
+                          }
+                        },
+                        "datasetParameters": {
+                          "origem": {
+                            "container": {
+                              "value": "@item().SourceStorage",
+                              "type": "Expression"
+                            },
+                            "pasta": {
+                              "value": "@item().SourceFolder",
+                              "type": "Expression"
+                            }
+                          },
+                          "bronze": {
+                            "container": {
+                              "value": "@item().TargetStorage",
+                              "type": "Expression"
+                            },
+                            "pasta": {
+                              "value": "@item().TargetTable",
+                              "type": "Expression"
+                            }
+                          }
+                        }
+                      },
+                      "compute": {
+                        "coreCount": 8,
+                        "computeType": "General"
+                      },
+                      "traceLevel": "Coarse"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

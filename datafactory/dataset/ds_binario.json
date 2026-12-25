@@ -1,0 +1,32 @@
+{
+  "name": "ds_binario",
+  "properties": {
+    "linkedServiceName": {
+      "referenceName": "ls_adls",
+      "type": "LinkedServiceReference"
+    },
+    "description": "Pasta com arquivos copiados byte a byte.",
+    "parameters": {
+      "container": {
+        "type": "string"
+      },
+      "pasta": {
+        "type": "string"
+      }
+    },
+    "type": "Binary",
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileSystem": {
+          "value": "@dataset().container",
+          "type": "Expression"
+        },
+        "folderPath": {
+          "value": "@dataset().pasta",
+          "type": "Expression"
+        }
+      }
+    }
+  }
+}

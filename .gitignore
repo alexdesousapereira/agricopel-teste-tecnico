@@ -1,0 +1,18 @@
+~$*
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+
+# Material de apoio: enunciado do case e apostilas de terceiros, só na máquina local
+/requisitos/

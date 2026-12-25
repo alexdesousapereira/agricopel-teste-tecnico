@@ -1,0 +1,33 @@
+{
+  "name": "ds_json",
+  "properties": {
+    "linkedServiceName": {
+      "referenceName": "ls_adls",
+      "type": "LinkedServiceReference"
+    },
+    "description": "JSON com um documento por linha, em UTF-8.",
+    "parameters": {
+      "container": {
+        "type": "string"
+      },
+      "pasta": {
+        "type": "string"
+      }
+    },
+    "type": "Json",
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileSystem": {
+          "value": "@dataset().container",
+          "type": "Expression"
+        },
+        "folderPath": {
+          "value": "@dataset().pasta",
+          "type": "Expression"
+        }
+      },
+      "encodingName": "UTF-8"
+    }
+  }
+}
