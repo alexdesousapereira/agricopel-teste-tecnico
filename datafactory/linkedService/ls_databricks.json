@@ -1,15 +1,14 @@
 {
 	"name": "ls_databricks",
 	"properties": {
-		"description": "Job cluster de um nó, criado por notebook a partir de um pool. A política exige acesso pelo Unity Catalog. Autenticação por identidade gerenciada.",
+		"description": "Cluster interativo cl-vendas-dev. Autenticação por identidade gerenciada.",
 		"annotations": [],
 		"type": "AzureDatabricks",
 		"typeProperties": {
 			"domain": "https://adb-7405610081792917.17.azuredatabricks.net",
 			"authentication": "MSI",
 			"workspaceResourceId": "/subscriptions/a5934720-706e-453e-a817-f5a4d23919dd/resourceGroups/rg-vendas-lakehouse-dev/providers/Microsoft.Databricks/workspaces/dbw-vendas-lakehouse-dev",
-			"existingClusterId": "cl-vendas-dev",
-			"policyId": "<id-da-politica>"
+			"existingClusterId": "1226-164724-74ydizdu"
 		}
 	}
 }
