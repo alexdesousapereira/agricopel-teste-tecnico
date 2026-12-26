@@ -89,10 +89,6 @@
                   "type": "Expression"
                 },
                 "baseParameters": {
-                  "id_execucao": {
-                    "value": "@pipeline().parameters.p_id_execucao",
-                    "type": "Expression"
-                  },
                   "SourceStorage": {
                     "value": "@item().SourceStorage",
                     "type": "Expression"
@@ -148,9 +144,6 @@
       "p_modo": {
         "type": "string",
         "defaultValue": "incremental"
-      },
-      "p_id_execucao": {
-        "type": "string"
       }
     }
   }

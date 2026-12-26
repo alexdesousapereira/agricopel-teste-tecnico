@@ -1,7 +1,7 @@
 {
   "name": "pl_landing",
   "properties": {
-    "description": "Move os arquivos de cada entidade de landing/entrada/ para landing/<entidade>/<lote>/, sem alterá-los.",
+    "description": "Confere se os arquivos de cada entidade estão na landing. Se faltar algum, a carga para aqui. Não altera nem move os arquivos.",
     "activities": [
       {
         "name": "Orquestrador",
@@ -73,7 +73,7 @@
           "isSequential": false,
           "activities": [
             {
-              "name": "Listar entrada",
+              "name": "Listar arquivos",
               "type": "GetMetadata",
               "dependsOn": [],
               "policy": {
@@ -112,11 +112,11 @@
               }
             },
             {
-              "name": "Se houver arquivos",
+              "name": "Se faltar arquivo",
               "type": "IfCondition",
               "dependsOn": [
                 {
-                  "activity": "Listar entrada",
+                  "activity": "Listar arquivos",
                   "dependencyConditions": [
                     "Succeeded"
                   ]
@@ -124,75 +124,21 @@
               ],
               "typeProperties": {
                 "expression": {
-                  "value": "@if(activity('Listar entrada').output.exists, greater(length(activity('Listar entrada').output.childItems), 0), false)",
+                  "value": "@if(activity('Listar arquivos').output.exists, equals(length(activity('Listar arquivos').output.childItems), 0), true)",
                   "type": "Expression"
                 },
                 "ifTrueActivities": [
                   {
-                    "name": "Entrada para Landing",
-                    "description": "Cada arquivo só é apagado da entrada depois de copiado.",
-                    "type": "Copy",
+                    "name": "Arquivo ausente",
+                    "type": "Fail",
                     "dependsOn": [],
-                    "policy": {
-                      "timeout": "0.01:00:00",
-                      "retry": 2,
-                      "retryIntervalInSeconds": 60,
-                      "secureOutput": false,
-                      "secureInput": false
-                    },
                     "typeProperties": {
-                      "source": {
-                        "type": "BinarySource",
-                        "storeSettings": {
-                          "type": "AzureBlobFSReadSettings",
-                          "recursive": false,
-                          "wildcardFileName": "*",
-                          "deleteFilesAfterCompletion": true
-                        },
-                        "formatSettings": {
-                          "type": "BinaryReadSettings"
-                        }
+                      "message": {
+                        "value": "@concat('Nenhum arquivo em ', item().SourceStorage, '/', item().SourceFolder)",
+                        "type": "Expression"
                       },
-                      "sink": {
-                        "type": "BinarySink",
-                        "storeSettings": {
-                          "type": "AzureBlobFSWriteSettings"
-                        }
-                      },
-                      "enableStaging": false
-                    },
-                    "inputs": [
-                      {
-                        "referenceName": "ds_binario",
-                        "type": "DatasetReference",
-                        "parameters": {
-                          "container": {
-                            "value": "@item().SourceStorage",
-                            "type": "Expression"
-                          },
-                          "pasta": {
-                            "value": "@item().SourceFolder",
-                            "type": "Expression"
-                          }
-                        }
-                      }
-                    ],
-                    "outputs": [
-                      {
-                        "referenceName": "ds_binario",
-                        "type": "DatasetReference",
-                        "parameters": {
-                          "container": {
-                            "value": "@item().TargetStorage",
-                            "type": "Expression"
-                          },
-                          "pasta": {
-                            "value": "@concat(item().TargetFolder, '/', pipeline().parameters.p_lote)",
-                            "type": "Expression"
-                          }
-                        }
-                      }
-                    ]
+                      "errorCode": "ARQUIVO_AUSENTE"
+                    }
                   }
                 ]
               }
@@ -200,11 +146,6 @@
           ]
         }
       }
-    ],
-    "parameters": {
-      "p_lote": {
-        "type": "string"
-      }
-    }
+    ]
   }
 }

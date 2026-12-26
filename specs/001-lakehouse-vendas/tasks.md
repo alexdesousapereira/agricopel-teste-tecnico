@@ -26,7 +26,7 @@
 
 ## Phase 5: User Story 3
 
-- [X] T011 [US3] Validar a gold no notebook 011
+- [X] T011 [US3] Mostrar os totais da silver e da fato no notebook 008
 - [X] T012 [US3] Exportar as evidências
 
 ## Phase 6: User Story 4

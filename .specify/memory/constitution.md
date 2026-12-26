@@ -17,7 +17,7 @@ Toda linha da bronze MUST terminar na silver ou em `vendas_rejeitadas`, com o mo
 ### IV. Cargas são idempotentes
 
 Repetir uma carga MUST produzir o mesmo estado final. Execuções interrompidas MUST ser recuperadas sem intervenção manual. Vendas com atraso maior que a janela
-incremental MUST ser detectadas e recuperadas com a carga completa.
+incremental MUST aparecer em um aviso no notebook da silver e ser recuperadas com a carga completa.
 
 ### V. Toda decisão é defensável
 
@@ -29,7 +29,7 @@ A documentação MUST separar o que rodou fora da Azure do que depende da Azure.
 
 ## Padrões de engenharia
 
-- Regras de negócio MUST ficar nos notebooks, em código direto e passo a passo, sem funções nem classes. Os testes MUST executar os próprios notebooks.
+- Regras de negócio MUST ficar nos notebooks, em código direto e passo a passo, com as bibliotecas no início e os parâmetros em seguida, sem funções nem classes. Os testes MUST executar os próprios notebooks.
 - O que muda entre tabelas (origem, destino, tipo de carga, chave e partição) MUST vir do orquestrador, e não do código.
 - Nomes MUST usar `snake_case`, em português.
 - Conversões MUST NOT ocultar valores desconhecidos: o que não é reconhecido vira rejeição.
@@ -40,4 +40,4 @@ A documentação MUST separar o que rodou fora da Azure do que depende da Azure.
 
 Esta constituição prevalece sobre outras práticas do projeto. Alterações MUST ser registradas em `docs/historico.md`.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-26
+**Version**: 4.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-26

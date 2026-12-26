@@ -5,7 +5,7 @@ locals {
   # Os notebooks do Git apontam para o dev. Aqui o nome da conta é trocado antes do envio
   storage_dev = "stvendaslakehousedev"
   notebooks = {
-    for arquivo in fileset("${local.raiz}/databricks/notebooks", "*.ipynb") : trimsuffix(arquivo, ".ipynb") => arquivo
+    for arquivo in fileset("${local.raiz}/databricks/notebooks", "**/*.ipynb") : trimsuffix(arquivo, ".ipynb") => arquivo
     if !startswith(arquivo, "000") # o 000 Setup é substituído por este arquivo
   }
 }
@@ -29,6 +29,12 @@ resource "databricks_directory" "notebooks" {
   path = "/Shared/vendas-lakehouse/databricks/notebooks"
 }
 
+resource "databricks_directory" "camada" {
+  for_each = toset(["bronze", "silver", "gold"])
+
+  path = "${databricks_directory.notebooks.path}/${each.key}"
+}
+
 resource "databricks_notebook" "todos" {
   for_each = local.notebooks
 
@@ -38,6 +44,8 @@ resource "databricks_notebook" "todos" {
   content_base64 = base64encode(replace(
     file("${local.raiz}/databricks/notebooks/${each.value}"), local.storage_dev, local.azure.storage
   ))
+
+  depends_on = [databricks_directory.camada]
 }
 
 # ---------- Acesso do Databricks ao armazenamento ----------
@@ -52,7 +60,7 @@ resource "databricks_storage_credential" "lake" {
 }
 
 resource "databricks_external_location" "camada" {
-  for_each = toset(["landing", "bronze", "silver", "gold", "controle"])
+  for_each = toset(["landing", "bronze", "silver", "gold"])
 
   name            = "loc_vendas_${local.azure.ambiente}_${each.key}"
   url             = "abfss://${each.key}@${local.azure.storage}.dfs.core.windows.net/"

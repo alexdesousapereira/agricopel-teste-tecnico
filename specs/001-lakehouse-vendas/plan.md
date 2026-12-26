@@ -36,7 +36,7 @@ O Data Factory lê uma planilha e leva os arquivos até a landing. O Databricks 
 ## Project Structure
 
 ```text
-databricks/notebooks/            regras, cargas, validação e evidências
+databricks/notebooks/            regras, cargas e evidências, em pastas por camada
 databricks/sql/                  catálogo, permissões e consultas
 datafactory/                     definições em JSON
 orquestrador/                    planilha e gerador

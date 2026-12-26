@@ -19,8 +19,8 @@
       },
       "location": {
         "type": "AzureBlobFSLocation",
-        "fileSystem": "controle",
-        "folderPath": "config",
+        "fileSystem": "landing",
+        "folderPath": "metadata",
         "fileName": "Orquestrador.xlsx"
       },
       "firstRowAsHeader": true

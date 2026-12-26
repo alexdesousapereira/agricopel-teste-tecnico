@@ -1,5 +1,12 @@
 # Copie para terraform.tfvars, que não vai para o GitHub
+
+# "id" mostrado por: az account show
 subscription_id = "00000000-0000-0000-0000-000000000000"
-ambiente        = "test"
-regiao          = "eastus"
-enviar_dados    = true
+
+# De 2 a 6 letras minúsculas ou números. Precisa ser único na Azure: se "test" estiver em uso, troque
+ambiente = "test"
+
+regiao = "eastus"
+
+# Envia os três arquivos do case para landing/vendas
+enviar_dados = true

@@ -1,10 +1,10 @@
 # Contrato: Orquestrador.xlsx
 
-Lido de `controle/config` pela atividade `Orquestrador` de cada pipeline. A primeira linha tem os nomes das colunas. Só linhas com `Flag = 1` são processadas.
+Lido de `landing/metadata` pela atividade `Orquestrador` de cada pipeline. A primeira linha tem os nomes das colunas. Só linhas com `Flag = 1` são processadas.
 
 | Aba | Pipeline | Uso das colunas |
 |---|---|---|
-| `Landing` | `pl_landing` | Origem e destino da cópia |
+| `Landing` | `pl_landing` | Pasta de cada entidade, para conferir se há arquivo |
 | `Bronze`, `Silver`, `Gold` | `pl_bronze`, `pl_silver`, `pl_gold` | `Notebook` é o caminho executado. As demais, exceto `Ordem` e `Flag`, são enviadas como parâmetros de mesmo nome |
 
 **A execução segue a ordem das linhas**: mantenha-as ordenadas pela coluna `Ordem`. Na aba `Bronze`, as três linhas usam o mesmo notebook.
@@ -15,7 +15,7 @@ Lido de `controle/config` pela atividade `Orquestrador` de cada pipeline. A prim
 | `SourceFilter` | Coluna de data usada na carga incremental |
 | `FilterDays` | Dias que a carga incremental volta, a partir da maior data já gravada no destino |
 | `SourceTables`, `TargetKey`, `PartitionBy` | Listas separadas por `\|` |
-| `TargetMode` | `overwrite` troca a tabela, `append` acrescenta e `merge` atualiza as linhas existentes e insere as novas |
+| `TargetMode` | `overwrite` troca a tabela, e `merge` atualiza as linhas existentes e insere as novas |
 | `RejectLimit` | Fração máxima de vendas rejeitadas |
 
-Nenhuma célula fica vazia: `-` significa que a coluna não se aplica. Além da planilha, o notebook `011` recebe `id_execucao`, e todos têm `base_path` com valor padrão.
+Nenhuma célula fica vazia: `-` significa que a coluna não se aplica. Além das colunas da planilha, todo notebook tem `base_path`, com valor padrão.

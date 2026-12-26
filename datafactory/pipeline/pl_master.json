@@ -12,13 +12,7 @@
             "referenceName": "pl_landing",
             "type": "PipelineReference"
           },
-          "waitOnCompletion": true,
-          "parameters": {
-            "p_lote": {
-              "value": "@formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss')",
-              "type": "Expression"
-            }
-          }
+          "waitOnCompletion": true
         }
       },
       {
@@ -85,10 +79,6 @@
           "parameters": {
             "p_modo": {
               "value": "@pipeline().parameters.p_modo",
-              "type": "Expression"
-            },
-            "p_id_execucao": {
-              "value": "@pipeline().RunId",
               "type": "Expression"
             }
           }

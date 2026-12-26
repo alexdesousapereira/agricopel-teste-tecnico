@@ -75,13 +75,13 @@ def montar() -> None:
     texto(865, 144, "Azure Data Factory", 24)
     texto(865, 178, "orquestra as 4 camadas, lendo as abas da planilha", 15, CINZA)
     caixa(340, 212, 236, 280, traco="dotted", borda="#1971c2")
-    texto(458, 222, "Processado pelo Data Factory", 13, "#1971c2")
+    texto(458, 222, "Conferido pelo Data Factory", 13, "#1971c2")
     caixa(598, 212, 792, 280, traco="dotted", borda="#e8590c")
     texto(994, 222, "Processado pelo Databricks", 13, "#e8590c")
 
     y = 290
     linha(258, y + 55, 152, 0)
-    texto(376, y + 24, "Copy", 14)
+    texto(376, y + 24, "Envio", 14)
     cilindro(465, y, "#74c0fc", "#d0ebff", "Landing", "formato original")
     linha(522, y + 55, 128, 0)
     icone(618, y + 20, 44, "databricks")
@@ -93,7 +93,7 @@ def montar() -> None:
     icone(1156, y + 20, 44, "databricks")
     cilindro(1288, y, "#ffd43b", "#fff3bf", "Gold", "Delta")
 
-    # Planilha, rejeitadas e controle
+    # Planilha, e rejeitadas
     caixa(352, 522, 44, 54, "#2f9e44")
     texto(374, 534, "X", 24, "#ffffff")
     texto(410, 526, "Orquestrador.xlsx", 17, alinhar="left")
@@ -101,9 +101,6 @@ def montar() -> None:
     cilindro(960, 522, "#ffc9c9", "#ffe3e3", "", "", 44, 48, 10)
     texto(994, 526, "Rejeitadas", 17, alinhar="left")
     texto(994, 552, "com o motivo", 13, CINZA, "left")
-    cilindro(1196, 522, "#c5f6fa", "#e3fafc", "", "", 44, 48, 10)
-    texto(1230, 526, "Controle", 17, alinhar="left")
-    texto(1230, 552, "planilha\ne validações", 13, CINZA, "left")
 
     # Consumo
     caixa(1530, 130, 220, 500, traco="dashed")

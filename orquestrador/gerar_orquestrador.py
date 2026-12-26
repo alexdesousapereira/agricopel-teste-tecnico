@@ -22,46 +22,44 @@ def _tabela(colunas: str, linhas: list[tuple]) -> tuple[list[str], list[tuple]]:
 
 ABAS = {
     "Landing": (
-        ["SourceStorage", "SourceFolder", "TargetStorage", "TargetFolder", "TargetFormat", "Flag"],
-        [("landing", f"entrada/{e}", "landing", e, f, 1) for e, f in ENTIDADES],
+        ["SourceStorage", "SourceFolder", "Flag"],
+        [("landing", f"vendas/{e}", 1) for e, _ in ENTIDADES],
     ),
     "Bronze": _tabela(
         "SourceStorage SourceFolder SourceFormat TargetStorage TargetTable TargetFormat TargetMode",
-        [("landing", e, f, "bronze", e, "parquet", "overwrite", "001 Bronze")
+        [("landing", f"vendas/{e}", f, "bronze", e, "parquet", "overwrite", "bronze/001 Bronze")
          for e, f in ENTIDADES]),
     "Silver": _tabela(
         "SourceStorage SourceTables SourceLoad SourceFilter FilterDays "
         "TargetStorage TargetTable TargetFormat TargetMode TargetKey PartitionBy RejectLimit",
         [("bronze", "clientes", "full", VAZIO, VAZIO, "silver", "clientes", "delta", "overwrite", "tipo_cliente|pais",
-          VAZIO, VAZIO, "002 Silver Clientes"),
+          VAZIO, VAZIO, "silver/002 Silver Clientes"),
          ("bronze", "produtos", "full", VAZIO, VAZIO, "silver", "produtos", "delta", "overwrite", "produto|preco_unitario",
-          VAZIO, VAZIO, "003 Silver Produtos"),
+          VAZIO, VAZIO, "silver/003 Silver Produtos"),
          ("bronze", "vendas|clientes|produtos", "incremental", "data_venda", 3, "silver", "vendas", "delta",
-          "merge", "id_venda", "ano|mes", "0.05", "004 Silver Vendas")]),
+          "merge", "id_venda", "ano|mes", "0.05", "silver/004 Silver Vendas")]),
     "Gold": _tabela(
         "SourceStorage SourceTables SourceLoad SourceFilter FilterDays "
         "TargetStorage TargetTable TargetFormat TargetMode TargetKey",
         [("silver", "clientes|vendas", "full", VAZIO, VAZIO, "gold", "dim_cliente", "delta", "overwrite",
-          "sk_cliente", "005 Gold Dim Cliente"),
+          "sk_cliente", "gold/005 Gold Dim Cliente"),
          ("silver", "produtos|vendas", "full", VAZIO, VAZIO, "gold", "dim_produto", "delta", "overwrite",
-          "sk_produto", "006 Gold Dim Produto"),
+          "sk_produto", "gold/006 Gold Dim Produto"),
          ("silver", "vendas", "full", VAZIO, VAZIO, "gold", "dim_calendario", "delta", "overwrite",
-          "sk_data", "007 Gold Dim Calendario"),
+          "sk_data", "gold/007 Gold Dim Calendario"),
          ("silver", "vendas", "incremental", "data_venda", 3, "gold", "fato_vendas", "delta", "merge",
-          "id_venda", "008 Gold Fato Vendas"),
+          "id_venda", "gold/008 Gold Fato Vendas"),
          ("gold", "fato_vendas|dim_cliente|dim_produto", "full", VAZIO, VAZIO, "gold", "rel_vendas_pais_produto", "delta",
-          "overwrite", "pais|produto", "009 Gold Rel Pais Produto"),
+          "overwrite", "pais|produto", "gold/009 Gold Rel Pais Produto"),
          ("gold", "fato_vendas|dim_cliente", "full", VAZIO, VAZIO, "gold", "rel_desempenho_tipo_cliente", "delta",
-          "overwrite", "tipo_cliente", "010 Gold Rel Tipo Cliente"),
-         ("gold", "todas", "full", VAZIO, VAZIO, "controle", "validacoes", "delta", "append", "id_execucao|teste",
-          "011 Validacao Gold")]),
+          "overwrite", "tipo_cliente", "gold/010 Gold Rel Tipo Cliente")]),
 }
 
 DICIONARIO = [
     ("Aba", "Coluna", "Significado"),
     ("Todas", "Flag", "1 processa a linha e 0 a ignora, sem alterar o pipeline"),
     ("Todas", "SourceStorage / TargetStorage", "Container do ADLS Gen2"),
-    ("Landing e Bronze", "SourceFolder", "Pasta da entidade no container de origem. Os arquivos novos chegam em landing/entrada"),
+    ("Landing e Bronze", "SourceFolder", "Pasta da entidade no container de origem. Todos os arquivos da pasta são lidos"),
     ("Bronze", "SourceFormat", "csv ou json"),
     ("Bronze, Silver e Gold", "Ordem", "Sequência de execução. Mantenha as linhas nesta ordem"),
     ("Silver e Gold", "SourceLoad",
@@ -71,7 +69,7 @@ DICIONARIO = [
     ("Silver e Gold", "SourceTables", "Tabelas lidas, separadas por |"),
     ("Bronze, Silver e Gold", "TargetTable e TargetFormat", "Nome e formato da tabela gravada"),
     ("Bronze, Silver e Gold", "TargetMode",
-     "overwrite troca a tabela, append acrescenta linhas e merge atualiza as existentes e insere as novas"),
+     "overwrite troca a tabela, e merge atualiza as existentes e insere as novas"),
     ("Silver e Gold", "TargetKey", "Chave da tabela, com as colunas separadas por |"),
     ("Silver", "PartitionBy", "Colunas de partição, separadas por |"),
     ("Silver", "RejectLimit", "Fração máxima de vendas rejeitadas. Acima dela, a gold não é atualizada"),

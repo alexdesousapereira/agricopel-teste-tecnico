@@ -42,6 +42,16 @@
 ### Terraform
 
 - Scripts em `terraform/` para criar um ambiente `test`, separado do `dev`. Validados sem acesso à Azure; ainda não aplicados.
+- README reescrito como guia do zero para qualquer conta da Azure: o que instalar, login, configuração, criação, execução, conferência e remoção.
+
+### Landing simples e notebooks por camada
+
+- O container `controle` saiu. A landing tem duas pastas: `metadata`, com a planilha, e `vendas`, com uma pasta por entidade ([ADR 0010](arquitetura/adr/0010-landing-simples-e-aviso-na-silver.md)).
+- O Terraform envia os arquivos do case, e o `pl_landing` só confere se eles estão lá. Não há mais pasta de entrada nem de histórico.
+- Notebooks em pastas `bronze`, `silver` e `gold`, com as bibliotecas no início e os parâmetros em seguida.
+- Os notebooks `011 Validacao Gold` e `013 Consultas` saíram, e a manutenção passou a ser o `011`.
+- Avaliados e descartados no mesmo dia: notebooks em Spark SQL e leitura dos arquivos direto do computador.
+- Constituição 4.0.0: vendas com atraso maior que a janela aparecem em um aviso, sem parar a carga.
 
 **Pendências**
 

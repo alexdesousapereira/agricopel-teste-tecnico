@@ -9,7 +9,7 @@ Extraídos de `requisitos/Case_Eng_Dados_Senior_Candidato.pptx` e de `requisitos
 | C03 | Dados limpos, tipados e com regras explícitas | Notebook 004 |
 | C04 | Vendas enriquecidas com clientes e produtos | Notebook 004, etapa de enriquecimento |
 | C05 | Tabelas prontas para os relatórios, otimizadas | Notebooks 005 a 010 |
-| O01 | Recorrência e reenvio de arquivos | Uma pasta por carga na landing, `id_venda`, `tr_vendas_diario` |
+| O01 | Recorrência e reenvio de arquivos | Vários arquivos por entidade na landing, `id_venda`, `tr_vendas_diario` |
 | O02 | Reprocessar não duplica nem perde, e inválidos não somem | `id_venda`, `vendas_rejeitadas`, conciliação |
 | O03 | Rastrear até o arquivo e a linha | `arquivo_origem` e `linha_origem` na fato |
 | O04 | Acesso por camada, sem credenciais no código | `02_permissoes.sql`, identidades gerenciadas |
@@ -23,7 +23,7 @@ Extraídos de `requisitos/Case_Eng_Dados_Senior_Candidato.pptx` e de `requisitos
 | E04 | Evidências de execução | Prints e contagens da execução na Azure, pendente |
 | E05 | Apresentação executiva de 15 a 20 minutos | `apresentacao/` |
 | P01 | Quatro camadas: landing original, bronze em Parquet, silver e gold em Delta (a silver mudou a pedido em 26/12/2026, para usar `MERGE`) | Arquitetura |
-| P02 | Landing no Data Factory; bronze, silver e gold no Databricks (a bronze mudou a pedido em 26/12/2026) | `datafactory/`, `databricks/` |
+| P02 | Landing conferida pelo Data Factory; bronze, silver e gold no Databricks (a bronze mudou a pedido em 26/12/2026) | `datafactory/`, `databricks/` |
 | P03 | Orquestrador em Excel lido pelo Data Factory | `orquestrador/Orquestrador.xlsx` |
 | P04 | Diagrama no estilo do modelo fornecido | `docs/arquitetura/` |
 | P05 | Especificação com o Spec Kit | `specs/`, `.specify/` |

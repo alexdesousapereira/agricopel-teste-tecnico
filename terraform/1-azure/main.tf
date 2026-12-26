@@ -35,7 +35,7 @@ resource "azurerm_storage_account" "lake" {
 }
 
 resource "azurerm_storage_container" "camada" {
-  for_each = toset(["landing", "bronze", "silver", "gold", "controle"])
+  for_each = toset(["landing", "bronze", "silver", "gold"])
 
   name                  = each.key
   storage_account_id    = azurerm_storage_account.lake.id
@@ -43,18 +43,18 @@ resource "azurerm_storage_container" "camada" {
 }
 
 resource "azurerm_storage_blob" "orquestrador" {
-  name                 = "config/Orquestrador.xlsx"
-  storage_container_id = azurerm_storage_container.camada["controle"].id
+  name                 = "metadata/Orquestrador.xlsx"
+  storage_container_id = azurerm_storage_container.camada["landing"].id
   type                 = "Block"
   source               = "${local.raiz}/orquestrador/Orquestrador.xlsx"
   content_md5          = filemd5("${local.raiz}/orquestrador/Orquestrador.xlsx")
 }
 
-# O pl_landing tira os arquivos daqui. Um novo "apply" os envia de novo, e a carga reconhece a repetição
-resource "azurerm_storage_blob" "entrada" {
+# Os três arquivos do case
+resource "azurerm_storage_blob" "dados" {
   for_each = var.enviar_dados ? local.arquivos : {}
 
-  name                 = "entrada/${each.key}"
+  name                 = "vendas/${each.key}"
   storage_container_id = azurerm_storage_container.camada["landing"].id
   type                 = "Block"
   source               = "${local.raiz}/dados/${each.value}"

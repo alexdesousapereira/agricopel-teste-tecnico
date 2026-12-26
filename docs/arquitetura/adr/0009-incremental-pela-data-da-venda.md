@@ -24,7 +24,7 @@ O incremental dependia da tabela `controle.execucoes` e estava em quase todas as
 ## Consequências
 
 - Reler a janela não duplica vendas, porque o `MERGE` atualiza as que já existem.
-- Uma venda com mais de 3 dias de atraso não entra. O notebook `011` compara a bronze com a silver, encontra essa venda e falha. A carga completa a recupera.
-- Uma data futura digitada errado adianta a janela. O mesmo teste mostra o problema.
+- Uma venda com mais de 3 dias de atraso não entra. O notebook `004` a mostra em um aviso (ver [ADR 0010](0010-landing-simples-e-aviso-na-silver.md)). A carga completa a recupera.
+- Uma data futura digitada errado adianta a janela. O mesmo aviso mostra o problema.
 - Linhas com data inválida não têm como ser comparadas. Elas são sempre lidas, e a rejeição é guardada uma vez só.
 - Um cadastro novo só atualiza os alertas das vendas antigas na carga completa.

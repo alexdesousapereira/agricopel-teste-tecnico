@@ -30,7 +30,7 @@ As medições estão em [fonte-dados.md](fonte-dados.md).
 
 ![Arquitetura](arquitetura/arquitetura.png)
 
-O Data Factory orquestra tudo e processa a landing. O Databricks processa a bronze, a silver e a gold. A planilha `Orquestrador.xlsx` define
+O Data Factory orquestra tudo e confere se os arquivos chegaram à landing. O Databricks processa a bronze, a silver e a gold. A planilha `Orquestrador.xlsx` define
 quais arquivos, tabelas e notebooks rodam: incluir uma entidade na landing e na bronze é acrescentar uma linha, sem alterar pipeline. As colunas da
 planilha chegam aos notebooks como parâmetros de mesmo nome, e definem se cada carga é `incremental` ou `full`.
 
@@ -39,7 +39,7 @@ O case pede três camadas. **A landing foi acrescentada** para guardar o arquivo
 
 | Camada | Formato | Escrita | Quem lê |
 |---|---|---|---|
-| Landing | Original | Arquivos chegam em `entrada/` e vão para uma pasta por carga, com data e hora | Pipeline |
+| Landing | Original | Arquivos gravados em `vendas/<entidade>/`. Não são movidos nem alterados | Pipeline |
 | Bronze | Parquet | Regravada a partir da landing | Engenharia |
 | Silver | Delta | `MERGE` em vendas; cadastros regravados | Engenharia |
 | Gold | Delta | `MERGE` na fato; dimensões e relatórios regravados | Analistas e Power BI |
@@ -47,7 +47,7 @@ O case pede três camadas. **A landing foi acrescentada** para guardar o arquivo
 ## 4. Camada bronze
 
 - Todas as colunas ficam como texto. Se o Spark interpretasse `2.47` como número, a informação para corrigir a quantidade se perderia.
-- Colunas acrescentadas: `_arquivo_origem` (carga e nome do arquivo), `_linha_origem` e `_dt_ingestao`.
+- Colunas acrescentadas: `_arquivo_origem` (nome do arquivo), `_linha_origem` e `_dt_ingestao`.
 - A carga é completa: a bronze é a cópia da landing em Parquet, então repetir não duplica.
 - Um único notebook, `001 Bronze`, atende as três tabelas: não há regra de negócio, só a conversão. A atividade Copy não numera as linhas, e o case exige
   rastrear até a linha ([ADR 0007](arquitetura/adr/0007-notebook-na-bronze.md)).
@@ -85,7 +85,7 @@ erDiagram
     }
 ```
 
-Cada dimensão, a fato e cada relatório têm um notebook próprio, de `005` a `010`. O `011` valida o resultado.
+Cada dimensão, a fato e cada relatório têm um notebook próprio, de `005` a `010`.
 
 `rel_vendas_pais_produto` e `rel_desempenho_tipo_cliente` são tabelas prontas, calculadas a partir da fato. A coluna `valor_em_analise` mostra a parte
 do total que depende da pergunta 1.
@@ -131,17 +131,18 @@ O detalhe com quantidades está na tabela `gold.rel_vendas_pais_produto`.
 | A05 | Mesma venda em outro produto | Alerta | 280 |
 | A06 | Linha idêntica no mesmo arquivo | Alerta | 0 |
 
-Há duas travas. A silver para, sem gravar nada, se alguma linha lida se perder ou se a rejeição passar de 5%. Depois da carga, 11 testes comparam a gold com a silver e com
-a bronze. O resultado fica em `controle.validacoes`.
+Há uma trava: a silver para, sem gravar nada, se alguma linha lida se perder ou se a rejeição passar de 5%. No fim do notebook `008`, uma consulta mostra os totais da
+silver e da fato lado a lado, para conferência.
 
 ## 8. Incremental e reprocessamento
 
 | Situação | O que acontece |
 |---|---|
-| O mesmo arquivo é reenviado, com qualquer nome | As vendas são reconhecidas e vão para `vendas_rejeitadas` com R08. A fato não muda |
+| O mesmo conteúdo é reenviado, com outro nome | As vendas são reconhecidas e vão para `vendas_rejeitadas` com R08. A fato não muda |
+| Um arquivo chega com o mesmo nome de outro | Substitui o anterior na landing e na bronze. As vendas já gravadas continuam na silver e na gold, mas a carga completa as perderia. Use sempre um nome novo |
 | Um arquivo novo repete parte das vendas | Só as repetidas vão para `vendas_rejeitadas` com R08 |
 | Chega uma venda com até 3 dias de atraso | Entra normalmente |
-| Chega uma venda com atraso maior | Não entra. O notebook 011 a encontra e falha, para ela não se perder em silêncio. `p_modo = completa` a recupera |
+| Chega uma venda com atraso maior | Não entra. O notebook 004 a mostra em um aviso, sem parar a carga. `p_modo = completa` a recupera |
 | A execução falha no meio | A próxima lê a mesma janela de novo, e o `MERGE` não duplica |
 | Uma regra muda, ou o cadastro ganha uma linha | `p_modo = completa` refaz tudo, inclusive os alertas das vendas antigas |
 
@@ -167,7 +168,7 @@ A silver e a fato leem a maior `data_venda` já gravada no destino e voltam 3 di
 - O Unity Catalog dá acesso por grupo. `grp-vendas-consumo` só lê a gold, e só a identidade do pipeline escreve.
 - Os dados não são montados em `/mnt`, porque um `mount` fica visível a todo o workspace.
 - Não há dado pessoal nos arquivos (**FATO**): o cliente é um segmento.
-- Todo número da gold aponta para arquivo e linha. Um teste confere isso a cada carga.
+- Todo número da gold aponta para arquivo e linha. As colunas `arquivo_origem` e `linha_origem` da fato fazem essa ligação.
 
 ## 10. Orquestração e monitoramento
 
@@ -181,7 +182,7 @@ flowchart LR
 - Os quatro pipelines de camada têm a mesma forma: `Orquestrador` (Lookup), `Somente ativos` (Filter) e `Iterador` (ForEach).
 - Uma falha impede a camada seguinte, e a gold continua com os últimos dados válidos.
 - `pl_master` tem concorrência 1, para duas execuções não alterarem as mesmas tabelas.
-- Cada notebook mostra as contagens na própria saída, e `controle.validacoes` guarda os testes. Os alertas estão em [implantacao.md](implantacao.md#5-alertas-no-azure-monitor).
+- Cada notebook mostra as contagens na própria saída. Os alertas estão em [implantacao.md](implantacao.md#5-alertas-no-azure-monitor).
 
 ## 11. Performance e custo
 
@@ -191,7 +192,7 @@ flowchart LR
 | Incremental só em vendas | É a única tabela que cresce. Nas demais, regravar dezenas de linhas é mais simples |
 | Broadcast nas dimensões | Evita embaralhar a fato |
 | Seleção das colunas usadas | Menos leitura em arquivos colunares |
-| Cache só no DataFrame lido três vezes | Cache sem reuso só ocupa memória |
+| Cache só no DataFrame de vendas, lido várias vezes | Cache sem reuso só ocupa memória |
 | Um cluster de um nó, compartilhado e com desligamento em 15 minutos | O volume não justifica mais nós, e os notebooks não esperam um cluster novo a cada etapa |
 | `OPTIMIZE` e `VACUUM` semanais, em um job à parte, com 30 dias de histórico | Junta arquivos pequenos e mantém a auditoria |
 
@@ -211,8 +212,8 @@ O custo não foi medido, pois não houve execução na Azure.
 
 Nesta ordem:
 
-1. **Bronze completa.** É o primeiro limite: toda carga lê a landing inteira. Passaria a ler só as pastas novas, com o *Auto Loader* do Databricks.
-2. **Leitura da bronze pela silver.** A data da venda é texto na bronze, então o filtro lê a tabela toda. Com a bronze incremental, bastaria ler os lotes novos.
+1. **Bronze completa.** É o primeiro limite: toda carga lê a landing inteira. Passaria a ler só os arquivos novos, com o *Auto Loader* do Databricks.
+2. **Leitura da bronze pela silver.** A data da venda é texto na bronze, então o filtro lê a tabela toda. Com a bronze incremental, bastaria ler as linhas novas.
 3. **Arquivos muito grandes.** A numeração das linhas ordena cada arquivo em uma única tarefa. Dividir o arquivo na origem resolveria.
 4. **Fato.** Com muitos GB, usar *liquid clustering* por data, em vez de partições fixas.
 5. **Relatórios.** Atualizar só os grupos alterados, em vez de recalcular tudo.
@@ -233,7 +234,7 @@ O modelo da gold, as regras de qualidade e o identificador da venda não mudaria
 Se o Databricks for o único destino e as fontes continuarem sendo só arquivos no lake, a orquestração nativa sozinha é mais simples, e o Data Factory pode sair. Com fontes
 variadas, como bancos locais e SaaS, ele se paga pelos conectores.
 
-A versão entregue aciona um notebook por tabela, na ordem da planilha. É fácil de ler e de reprocessar, mas são 13 execuções de notebook, uma por linha da planilha. O job único é o próximo passo.
+A versão entregue aciona um notebook por tabela, na ordem da planilha. É fácil de ler e de reprocessar, mas são 12 execuções de notebook, uma por linha da planilha. O job único é o próximo passo.
 
 ## Riscos
 
@@ -243,5 +244,5 @@ A versão entregue aciona um notebook por tabela, na ordem da planilha. É fáci
 | Correção de venda sem identificador | Valor contado duas vezes | Pergunta 3 |
 | Definições do Data Factory não executadas na Azure | Ajustes na implantação | Roteiro com validações em [implantacao.md](implantacao.md) |
 | Planilha editada com erro | Etapa não roda ou falha | Planilha gerada por script e versionada no Git |
-| Venda com mais de 3 dias de atraso | Fica fora da carga incremental | O notebook 011 encontra a venda e falha. `p_modo = completa` a recupera |
-| Venda com data futura errada | A janela avança e as vendas seguintes ficam de fora | O mesmo teste do 011 |
+| Venda com mais de 3 dias de atraso | Fica fora da carga incremental | O notebook 004 mostra a venda em um aviso, que precisa ser olhado. `p_modo = completa` a recupera |
+| Venda com data futura errada | A janela avança e as vendas seguintes ficam de fora | O mesmo aviso do 004 |

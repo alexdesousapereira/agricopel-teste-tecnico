@@ -6,10 +6,9 @@ Colunas do arquivo, todas em texto, mais:
 
 | Coluna | Tipo | Conteúdo |
 |---|---|---|
-| `_arquivo_origem` | string | Carga e nome do arquivo: `20270104080000/vendas.csv` |
+| `_arquivo_origem` | string | Nome do arquivo: `vendas.csv` |
 | `_linha_origem` | bigint | Linha no arquivo. No CSV, o cabeçalho é a linha 1 |
-| `_dt_ingestao` | timestamp | Data e hora da carga, em UTC |
-| `_lote` | string | A pasta da carga na landing |
+| `_dt_ingestao` | timestamp | Data e hora em que o arquivo foi gravado na landing |
 
 ## Silver (Delta)
 
@@ -34,9 +33,3 @@ Todas têm `_dt_ingestao`. Exceto nas rejeitadas, `_dt_processamento` guarda qua
 | `fato_vendas` | Venda recebida | `id_venda` |
 | `rel_vendas_pais_produto` | País e produto | `pais` + `produto` |
 | `rel_desempenho_tipo_cliente` | Tipo de cliente | `tipo_cliente` |
-
-## Controle (Delta)
-
-| Tabela | Conteúdo |
-|---|---|
-| `validacoes` | Resultado dos testes da gold |
