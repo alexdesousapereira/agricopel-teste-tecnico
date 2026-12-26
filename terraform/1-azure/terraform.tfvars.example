@@ -1,0 +1,5 @@
+# Copie para terraform.tfvars, que não vai para o GitHub
+subscription_id = "00000000-0000-0000-0000-000000000000"
+ambiente        = "test"
+regiao          = "eastus"
+enviar_dados    = true

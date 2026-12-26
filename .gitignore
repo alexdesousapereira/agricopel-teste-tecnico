@@ -22,3 +22,10 @@ desktop.ini
 /tests/
 /docker-compose.yml
 /.dockerignore
+
+# Terraform: o estado guarda chaves e IDs, e fica só na máquina local
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan

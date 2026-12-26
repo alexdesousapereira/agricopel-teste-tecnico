@@ -39,6 +39,10 @@
 - `ls_databricks` aponta para o cluster interativo, com identidade gerenciada.
 - A conta de armazenamento `stvendaslakehousedev` substituiu o nome provisório nos notebooks, no `ls_adls` e nos scripts SQL.
 
+### Terraform
+
+- Scripts em `terraform/` para criar um ambiente `test`, separado do `dev`. Validados sem acesso à Azure; ainda não aplicados.
+
 **Pendências**
 
 - Publicar e validar o Data Factory e o Unity Catalog na Azure.
