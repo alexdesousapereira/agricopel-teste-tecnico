@@ -36,7 +36,7 @@ Nenhuma dessas ligações usa chave ou senha. Se uma fonte futura exigir senha, 
 1. Preencha em `ls_adls.json` a conta, e em `ls_databricks.json` o workspace e o ID do cluster. Esses valores não são segredos.
 2. Envie `Orquestrador.xlsx` para `controle/config`.
 3. Importe o repositório em `/Shared/vendas-lakehouse`, com a pasta `databricks/notebooks`.
-4. Troque `stvendaslakehouse` pelo nome da conta nos notebooks (parâmetro `base_path`) e nos scripts SQL.
+4. Se a conta não for `stvendaslakehousedev`, troque o nome nos notebooks (parâmetro `base_path`), no `ls_adls.json` e nos scripts SQL.
 5. Execute o notebook `000 Setup` e os `GRANT` da identidade do pipeline, no fim de `02_permissoes.sql`. Sem eles, a primeira carga falha.
 
 ## 4. Validação

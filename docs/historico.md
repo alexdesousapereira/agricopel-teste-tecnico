@@ -37,6 +37,7 @@
 - O ambiente Docker, os testes e as evidências locais saíram do GitHub e ficaram só na máquina de desenvolvimento.
 - Constituição 3.0.0: vendas com atraso maior que a janela são detectadas e pedem carga completa.
 - `ls_databricks` aponta para o cluster interativo, com identidade gerenciada.
+- A conta de armazenamento `stvendaslakehousedev` substituiu o nome provisório nos notebooks, no `ls_adls` e nos scripts SQL.
 
 **Pendências**
 
