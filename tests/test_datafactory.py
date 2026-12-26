@@ -9,8 +9,7 @@ from simular_datafactory import ler_orquestrador
 
 RAIZ = Path(__file__).resolve().parents[1]
 ADF = RAIZ / "datafactory"
-PASTAS = {"PipelineReference": "pipeline", "DatasetReference": "dataset", "LinkedServiceReference": "linkedService",
-          "DataFlowReference": "dataflow"}
+PASTAS = {"PipelineReference": "pipeline", "DatasetReference": "dataset", "LinkedServiceReference": "linkedService"}
 RECURSOS = sorted(ADF.rglob("*.json"))
 
 
@@ -74,6 +73,16 @@ def test_planilha_aponta_para_notebooks_e_colunas_existentes():
             if "Notebook" in linha:
                 nome = linha["Notebook"].rsplit("/", 1)[1]
                 assert (RAIZ / "databricks" / "notebooks" / f"{nome}.ipynb").exists()
+
+
+def test_pipeline_envia_os_parametros_que_o_notebook_declara():
+    for aba in ("Bronze", "Silver", "Gold"):
+        pipeline = _ler(ADF / "pipeline" / f"pl_{aba.lower()}.json")
+        enviados = next(set(o["baseParameters"]) for o in _objetos(pipeline) if "baseParameters" in o)
+        for linha in ler_orquestrador(RAIZ / "orquestrador" / "Orquestrador.xlsx", aba):
+            nome = linha["Notebook"].rsplit("/", 1)[1]
+            texto = (RAIZ / "databricks" / "notebooks" / f"{nome}.ipynb").read_text(encoding="utf-8")
+            assert enviados <= set(re.findall(r'widgets\.text\(\\"(\w+)', texto)), nome
 
 
 def test_cada_notebook_grava_uma_tabela():

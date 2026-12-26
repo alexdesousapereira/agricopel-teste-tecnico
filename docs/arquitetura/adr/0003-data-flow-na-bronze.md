@@ -1,6 +1,6 @@
 # ADR 0003: Mapping Data Flow na bronze
 
-**Status:** aceita
+**Status:** substituída pela [ADR 0007](0007-notebook-na-bronze.md)
 
 ## Contexto
 

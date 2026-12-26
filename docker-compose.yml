@@ -1,6 +1,6 @@
 name: vendas-lakehouse
 
-# Ambiente local. Em produção, o Data Factory faz a landing e a bronze, e o Databricks a silver e a gold.
+# Ambiente local. Em produção, o Data Factory faz a landing, e o Databricks a bronze, a silver e a gold.
 x-base: &base
   image: vendas-lakehouse-spark:1.0
   build:

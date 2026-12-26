@@ -6,9 +6,9 @@ Extraídos de `requisitos/Case_Eng_Dados_Senior_Candidato.pptx` e de `requisitos
 |---|---|---|
 | C01 | Ingerir os três arquivos sem transformação | `pl_landing`, `pl_bronze` |
 | C02 | Registrar data de ingestão e arquivo de origem | Colunas `_dt_ingestao` e `_arquivo_origem` da bronze |
-| C03 | Dados limpos, tipados e com regras explícitas | `regras.py`, notebook 003 |
+| C03 | Dados limpos, tipados e com regras explícitas | `regras.py`, notebook 004 |
 | C04 | Vendas enriquecidas com clientes e produtos | `enriquecer_vendas` |
-| C05 | Tabelas prontas para os relatórios, otimizadas | Notebooks 004 a 009 |
+| C05 | Tabelas prontas para os relatórios, otimizadas | Notebooks 005 a 010 |
 | O01 | Recorrência e reenvio de arquivos | Uma pasta por carga na landing, `id_venda`, `tr_vendas_diario` |
 | O02 | Reprocessar não duplica nem perde, e inválidos não somem | `id_venda`, `vendas_rejeitadas`, conciliação |
 | O03 | Rastrear até o arquivo e a linha | `arquivo_origem` e `linha_origem` na fato |
@@ -23,7 +23,7 @@ Extraídos de `requisitos/Case_Eng_Dados_Senior_Candidato.pptx` e de `requisitos
 | E04 | Evidências de execução | `evidencias/` |
 | E05 | Apresentação executiva de 15 a 20 minutos | `apresentacao/` |
 | P01 | Quatro camadas: landing original, bronze e silver em Parquet, gold em Delta | Arquitetura |
-| P02 | Landing e bronze no Data Factory; silver e gold no Databricks | `datafactory/`, `databricks/` |
+| P02 | Landing no Data Factory; bronze, silver e gold no Databricks (a bronze mudou a pedido em 26/12/2026) | `datafactory/`, `databricks/` |
 | P03 | Orquestrador em Excel lido pelo Data Factory | `orquestrador/Orquestrador.xlsx` |
 | P04 | Diagrama no estilo do modelo fornecido | `docs/arquitetura/` |
 | P05 | Especificação com o Spec Kit | `specs/`, `.specify/` |

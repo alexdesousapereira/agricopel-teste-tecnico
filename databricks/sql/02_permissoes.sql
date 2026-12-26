@@ -11,8 +11,9 @@ GRANT USE SCHEMA, SELECT ON SCHEMA vendas.controle TO `grp-vendas-engenharia`;
 GRANT READ FILES ON EXTERNAL LOCATION loc_vendas_bronze TO `grp-vendas-engenharia`;
 GRANT READ FILES ON EXTERNAL LOCATION loc_vendas_silver TO `grp-vendas-engenharia`;
 
--- Identidade do pipeline: a única que escreve. A bronze é somente leitura para o Databricks
-GRANT READ FILES ON EXTERNAL LOCATION loc_vendas_bronze TO `sp-vendas-pipeline`;
+-- Identidade do pipeline: a única que escreve. A landing é somente leitura para o Databricks
+GRANT READ FILES ON EXTERNAL LOCATION loc_vendas_landing TO `sp-vendas-pipeline`;
+GRANT READ FILES, WRITE FILES ON EXTERNAL LOCATION loc_vendas_bronze TO `sp-vendas-pipeline`;
 GRANT READ FILES, WRITE FILES ON EXTERNAL LOCATION loc_vendas_silver TO `sp-vendas-pipeline`;
 GRANT READ FILES, WRITE FILES ON EXTERNAL LOCATION loc_vendas_gold TO `sp-vendas-pipeline`;
 GRANT READ FILES, WRITE FILES ON EXTERNAL LOCATION loc_vendas_controle TO `sp-vendas-pipeline`;

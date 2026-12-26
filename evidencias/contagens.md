@@ -1,25 +1,28 @@
 # Evidências de execução
 
-Gerado por `local/gerar_evidencias.py` a partir do lake local (Spark 3.5 e Delta 3.3 em Docker). A landing e a bronze foram feitas pelo simulador do Data Factory, e não pelo serviço na Azure.
+Gerado por `local/gerar_evidencias.py` a partir do lake local (Spark 3.5 e Delta 3.3 em Docker). A landing foi feita pelo simulador do Data Factory, e não pelo serviço na Azure.
 
 ## Linhas na bronze
 
-A execução 2 reenviou os mesmos três arquivos. Por isso, a bronze tem duas cópias de cada linha.
+As execuções 2 e 3 reenviaram os mesmos três arquivos. Por isso, a bronze tem três cópias de cada linha.
 
 | Entidade | Linhas |
 |---|---|
-| clientes | 50 |
-| produtos | 84 |
-| vendas | 1400 |
+| clientes | 75 |
+| produtos | 126 |
+| vendas | 2100 |
 
 ## Execução 1 (incremental)
 
-`7dd2976e-500c-436b-b582-00581b0f268d`
+`8ed249cf-979b-4491-bad8-c2d8ac356294`
 
 Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
 | camada | tabela | linhas_lidas | linhas_gravadas | linhas_rejeitadas | linhas_repetidas |
 |---|---|---|---|---|---|
+| bronze | clientes | 25 | 25 | 0 | 0 |
+| bronze | produtos | 42 | 42 | 0 | 0 |
+| bronze | vendas | 700 | 700 | 0 | 0 |
 | silver | clientes | 25 | 25 | 0 | 0 |
 | silver | produtos | 42 | 42 | 0 | 0 |
 | silver | vendas | 700 | 700 | 0 | 0 |
@@ -48,12 +51,15 @@ Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
 ## Execução 2 (incremental)
 
-`c73074db-e3a0-4710-b8da-916a66d71571`
+`28a47cc4-fed4-4c00-b628-d0b06a8e0c4a`
 
 Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
 | camada | tabela | linhas_lidas | linhas_gravadas | linhas_rejeitadas | linhas_repetidas |
 |---|---|---|---|---|---|
+| bronze | clientes | 50 | 50 | 0 | 0 |
+| bronze | produtos | 84 | 84 | 0 | 0 |
+| bronze | vendas | 1400 | 1400 | 0 | 0 |
 | silver | clientes | 50 | 25 | 0 | 0 |
 | silver | produtos | 84 | 42 | 0 | 0 |
 | silver | vendas | 1400 | 700 | 0 | 700 |
@@ -82,15 +88,18 @@ Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
 ## Execução 3 (completa)
 
-`0c713bd7-536d-41dd-ba0f-2c0945eb1962`
+`fa88865c-ce70-4b7e-a797-e29a1ceafb9d`
 
 Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
 | camada | tabela | linhas_lidas | linhas_gravadas | linhas_rejeitadas | linhas_repetidas |
 |---|---|---|---|---|---|
-| silver | clientes | 50 | 25 | 0 | 0 |
-| silver | produtos | 84 | 42 | 0 | 0 |
-| silver | vendas | 1400 | 700 | 0 | 700 |
+| bronze | clientes | 75 | 75 | 0 | 0 |
+| bronze | produtos | 126 | 126 | 0 | 0 |
+| bronze | vendas | 2100 | 2100 | 0 | 0 |
+| silver | clientes | 75 | 25 | 0 | 0 |
+| silver | produtos | 126 | 42 | 0 | 0 |
+| silver | vendas | 2100 | 700 | 0 | 1400 |
 | gold | dim_cliente | 25 | 0 | 0 | 0 |
 | gold | dim_produto | 6 | 0 | 0 | 0 |
 | gold | dim_calendario | 730 | 0 | 0 | 0 |
@@ -102,7 +111,7 @@ Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
 | teste | esperado | obtido | aprovado |
 |---|---|---|---|
-| bronze = silver + rejeitadas | 1400 | 1400 | True |
+| bronze = silver + rejeitadas | 2100 | 2100 | True |
 | linhas: silver = fato | 700 | 700 | True |
 | valor_total: silver = fato | 127931598.50 | 127931598.50 | True |
 | id_venda único na fato | 700 | 700 | True |

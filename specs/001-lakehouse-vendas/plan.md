@@ -4,7 +4,7 @@
 
 ## Summary
 
-O Data Factory lê uma planilha e leva os arquivos até a bronze. O Databricks trata os dados na silver e publica a gold em Delta. Um simulador local
+O Data Factory lê uma planilha e leva os arquivos até a landing. O Databricks os converte na bronze, trata na silver e publica a gold em Delta. Um simulador local
 reproduz a parte do Data Factory, para o fluxo ser testado sem a Azure.
 
 ## Technical Context
@@ -19,7 +19,7 @@ reproduz a parte do Data Factory, para o fluxo ser testado sem a Azure.
 
 **Target Platform**: Azure Data Factory e Azure Databricks
 
-**Constraints**: landing e bronze no Data Factory; silver em Parquet; só os arquivos fornecidos
+**Constraints**: landing no Data Factory; silver em Parquet; só os arquivos fornecidos
 
 **Scale/Scope**: 700 vendas, 3 fontes e 2 relatórios
 
@@ -31,14 +31,14 @@ reproduz a parte do Data Factory, para o fluxo ser testado sem a Azure.
 | II. Fato e premissa | `docs/fonte-dados.md` e documentação técnica |
 | III. Rastro | `vendas_rejeitadas`, conciliação e teste de origem |
 | IV. Idempotência | `id_venda`, `MERGE` e controle por arquivo |
-| V. Defensável | Seis ADRs |
+| V. Defensável | Sete ADRs |
 | VI. Executado | Seção própria no README |
 
 ## Project Structure
 
 ```text
 databricks/notebooks/            passos e evidências
-databricks/src/vendas_lakehouse/ regras, silver, gold, controle e validação
+databricks/src/vendas_lakehouse/ regras, bronze, silver, gold, controle e validação
 databricks/sql/                  catálogo, permissões e consultas
 datafactory/                     definições em JSON
 orquestrador/                    planilha e gerador

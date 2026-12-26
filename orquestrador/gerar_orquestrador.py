@@ -28,25 +28,26 @@ ABAS = {
         [("entrada", e, "landing", e, f, 1) for e, f in ENTIDADES],
     ),
     "Bronze": (
-        ["SourceStorage", "SourceFolder", "SourceFormat", "TargetStorage", "TargetTable", "TargetFormat",
-         "TargetMode", "Flag"],
-        [("landing", e, f, "bronze", e, "parquet", "overwrite", 1) for e, f in ENTIDADES],
+        ["Ordem", "SourceStorage", "SourceFolder", "SourceFormat", "TargetStorage", "TargetTable", "TargetFormat",
+         "TargetMode", "Notebook", "Flag"],
+        [(ordem, "landing", e, f, "bronze", e, "parquet", "overwrite", PASTA_NOTEBOOKS + "001 Bronze", 1)
+         for ordem, (e, f) in enumerate(ENTIDADES, 1)],
     ),
     "Silver": _notebooks("silver", "parquet", [
-        ("bronze", "clientes", "clientes", "overwrite", "tipo_cliente+pais", "001 Silver Clientes"),
-        ("bronze", "produtos", "produtos", "overwrite", "produto+preco_unitario", "002 Silver Produtos"),
-        ("bronze", "vendas|clientes|produtos", "vendas", "overwrite_particao", "id_venda", "003 Silver Vendas"),
+        ("bronze", "clientes", "clientes", "overwrite", "tipo_cliente+pais", "002 Silver Clientes"),
+        ("bronze", "produtos", "produtos", "overwrite", "produto+preco_unitario", "003 Silver Produtos"),
+        ("bronze", "vendas|clientes|produtos", "vendas", "overwrite_particao", "id_venda", "004 Silver Vendas"),
     ]),
     "Gold": _notebooks("gold", "delta", [
-        ("silver", "clientes|vendas", "dim_cliente", "merge", "sk_cliente", "004 Gold Dim Cliente"),
-        ("silver", "produtos|vendas", "dim_produto", "merge", "sk_produto", "005 Gold Dim Produto"),
-        ("silver", "vendas", "dim_calendario", "merge", "sk_data", "006 Gold Dim Calendario"),
-        ("silver", "vendas", "fato_vendas", "merge", "id_venda", "007 Gold Fato Vendas"),
+        ("silver", "clientes|vendas", "dim_cliente", "merge", "sk_cliente", "005 Gold Dim Cliente"),
+        ("silver", "produtos|vendas", "dim_produto", "merge", "sk_produto", "006 Gold Dim Produto"),
+        ("silver", "vendas", "dim_calendario", "merge", "sk_data", "007 Gold Dim Calendario"),
+        ("silver", "vendas", "fato_vendas", "merge", "id_venda", "008 Gold Fato Vendas"),
         ("gold", "fato_vendas|dim_cliente|dim_produto", "rel_vendas_pais_produto", "overwrite", "pais+produto",
-         "008 Gold Rel Pais Produto"),
+         "009 Gold Rel Pais Produto"),
         ("gold", "fato_vendas|dim_cliente|dim_produto", "rel_desempenho_tipo_cliente", "overwrite", "tipo_cliente",
-         "009 Gold Rel Tipo Cliente"),
-        ("gold", "todas", "validacoes", "append", "id_execucao+teste", "010 Validacao Gold"),
+         "010 Gold Rel Tipo Cliente"),
+        ("gold", "todas", "validacoes", "append", "id_execucao+teste", "011 Validacao Gold"),
     ]),
 }
 
@@ -55,11 +56,11 @@ DICIONARIO = [
     ("Todas", "Flag", "1 processa a linha e 0 a ignora, sem alterar o pipeline"),
     ("Todas", "SourceStorage / TargetStorage", "Container do ADLS Gen2"),
     ("Landing", "SourceFolder", "Pasta da entidade no container de entrada. Todos os arquivos dela são movidos"),
-    ("Bronze", "SourceFormat", "csv ou json. Define o data flow usado"),
-    ("Silver e Gold", "Ordem", "Sequência de execução. Mantenha as linhas nesta ordem"),
+    ("Bronze", "SourceFormat", "csv ou json. Informado ao notebook, que lê o arquivo nesse formato"),
+    ("Bronze, Silver e Gold", "Ordem", "Sequência de execução. Mantenha as linhas nesta ordem"),
     ("Silver e Gold", "SourceTables", "Tabelas lidas, separadas por |"),
-    ("Silver e Gold", "Notebook", "Um notebook por tabela, com o caminho no workspace do Databricks"),
-    ("Todas", "TargetFormat, TargetMode e TargetKey", "Informativas: a regra está no notebook ou no data flow"),
+    ("Bronze, Silver e Gold", "Notebook", "Caminho no workspace do Databricks. Único na bronze e um por tabela na silver e na gold"),
+    ("Todas", "TargetFormat, TargetMode e TargetKey", "Informativas: a regra está no notebook"),
 ]
 
 

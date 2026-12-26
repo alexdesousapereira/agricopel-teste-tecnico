@@ -38,7 +38,16 @@
             "type": "PipelineReference"
           },
           "waitOnCompletion": true,
-          "parameters": {}
+          "parameters": {
+            "p_modo": {
+              "value": "@pipeline().parameters.p_modo",
+              "type": "Expression"
+            },
+            "p_id_execucao": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            }
+          }
         }
       },
       {

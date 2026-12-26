@@ -30,7 +30,7 @@ As medições estão em [fonte-dados.md](fonte-dados.md).
 
 ![Arquitetura](arquitetura/arquitetura.png)
 
-O Data Factory orquestra tudo e processa a landing e a bronze. O Databricks processa a silver e a gold. A planilha `Orquestrador.xlsx` define
+O Data Factory orquestra tudo e processa a landing. O Databricks processa a bronze, a silver e a gold. A planilha `Orquestrador.xlsx` define
 quais arquivos, tabelas e notebooks rodam: incluir uma entidade na landing e na bronze é acrescentar uma linha, sem alterar pipeline.
 
 O case pede três camadas. **A landing foi acrescentada** para guardar o arquivo exatamente como chegou, pois a bronze já muda o formato para Parquet
@@ -48,12 +48,13 @@ O case pede três camadas. **A landing foi acrescentada** para guardar o arquivo
 - Todas as colunas ficam como texto. Se o Spark interpretasse `2.47` como número, a informação para corrigir a quantidade se perderia.
 - Colunas acrescentadas: `_arquivo_origem` (carga e nome do arquivo), `_linha_origem` e `_dt_ingestao`.
 - A tabela é refeita com todos os arquivos da landing. É simples, e uma falha se corrige sozinha na execução seguinte. O custo cresce com o histórico (questão 03).
-- A conversão usa Mapping Data Flow, e não a atividade Copy, porque a Copy não numera as linhas, e o case exige rastrear até a linha
-  ([ADR 0003](arquitetura/adr/0003-data-flow-na-bronze.md)).
+- Um único notebook, `001 Bronze`, atende as três tabelas: não há regra de negócio, só a conversão. A atividade Copy não numera as linhas, e o case exige
+  rastrear até a linha ([ADR 0007](arquitetura/adr/0007-notebook-na-bronze.md)).
+- Um CSV com cabeçalho diferente dos demais interrompe a carga, em vez de trocar valores de coluna.
 
 ## 5. Camada prata (silver)
 
-Cada tabela tem o seu notebook: `001` para clientes, `002` para produtos e `003` para vendas.
+Cada tabela tem o seu notebook: `002` para clientes, `003` para produtos e `004` para vendas.
 
 - `vendas`: tipada, limpa, enriquecida e com `id_venda`.
 - `vendas_rejeitadas`: linhas fora do resultado, com o texto original e o motivo.
@@ -82,7 +83,7 @@ erDiagram
     }
 ```
 
-Cada dimensão, a fato e cada relatório têm um notebook próprio, de `004` a `009`. O `010` valida o resultado.
+Cada dimensão, a fato e cada relatório têm um notebook próprio, de `005` a `010`. O `011` valida o resultado.
 
 `rel_vendas_pais_produto` e `rel_desempenho_tipo_cliente` são tabelas prontas, calculadas a partir da fato. A coluna `valor_em_analise` mostra a parte
 do total que depende da pergunta 1.
@@ -180,7 +181,7 @@ flowchart LR
 | Cluster de um nó por notebook, a partir de um pool | O volume não justifica mais nós, e o pool reduz a espera ao iniciar cada um |
 | `OPTIMIZE` e `VACUUM` semanais, em um job à parte, com 30 dias de histórico | Junta arquivos pequenos e mantém a auditoria |
 
-**FATO:** com 700 linhas, Databricks e Data Flow são maiores que o necessário. A escolha se justifica pela tecnologia de referência do case e pela recorrência esperada.
+**FATO:** com 700 linhas, o Databricks é maior que o necessário. A escolha se justifica pela tecnologia de referência do case e pela recorrência esperada.
 O custo não foi medido, pois não houve execução na Azure.
 
 ## 12. Recomendações de evolução
@@ -198,7 +199,7 @@ Nesta ordem:
 
 1. **Silver em Parquet.** É o primeiro limite: cada arquivo novo refaz meses inteiros. Com Delta, um `MERGE` alteraria só as linhas novas.
 2. **Bronze refeita por inteiro.** Cada carga relê todos os arquivos já recebidos. O Auto Loader, no Databricks, leria só os novos.
-3. **Numeração das linhas.** O Data Flow usa uma única partição para manter a ordem, e isso não escala para arquivos muito grandes.
+3. **Arquivos muito grandes.** A numeração das linhas ordena cada arquivo em uma única tarefa. Dividir o arquivo na origem resolveria.
 4. **Fato.** Com muitos GB, usar *liquid clustering* por data, em vez de partições fixas.
 5. **Relatórios.** Atualizar só os grupos alterados, em vez de recalcular tudo.
 6. **Cluster.** Mais nós com autoescala, depois de medir. Aumentar o cluster antes de corrigir os itens acima só esconderia o problema.

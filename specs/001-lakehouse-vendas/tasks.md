@@ -10,7 +10,7 @@
 ## Phase 2: Foundational
 
 - [X] T003 Gerar `orquestrador/Orquestrador.xlsx`
-- [X] T004 Criar o simulador da landing e da bronze em `local/simular_datafactory.py`
+- [X] T004 Criar o simulador da landing em `local/simular_datafactory.py`
 - [X] T005 Criar as definições em `datafactory/` e o teste de consistência
 
 ## Phase 3: User Story 1
@@ -26,7 +26,7 @@
 
 ## Phase 5: User Story 3
 
-- [X] T011 [US3] Validar a gold em `validacao.py` e no notebook 010
+- [X] T011 [US3] Validar a gold em `validacao.py` e no notebook 011
 - [X] T012 [US3] Exportar as evidências
 
 ## Phase 6: User Story 4
@@ -39,4 +39,5 @@
 - [X] T015 Documentação técnica, ADRs e diagrama
 - [X] T016 Apresentação executiva
 - [X] T018 Simplificar: cinco pipelines e um notebook por tabela
+- [X] T019 Trocar os data flows da bronze por um notebook, com testes em `tests/test_bronze.py`
 - [ ] T017 Publicar e executar o Data Factory na Azure, seguindo `docs/implantacao.md`

@@ -1,18 +1,13 @@
-"""Reproduz localmente o que o Data Factory faz na landing e na bronze, lendo o mesmo Orquestrador.xlsx.
+"""Reproduz localmente o que o Data Factory faz na landing, lendo o mesmo Orquestrador.xlsx.
 
-Não substitui o teste no Data Factory: serve para gerar as mesmas pastas e colunas que os notebooks leem.
+Não substitui o teste no Data Factory: serve para gerar as mesmas pastas que o notebook da bronze lê.
 """
-import csv
-import io
-import json
 import logging
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
 import openpyxl
-import pyarrow as pa
-import pyarrow.parquet as pq
 
 log = logging.getLogger("datafactory_local")
 FORMATO_LOTE = "%Y%m%d%H%M%S"
@@ -44,34 +39,3 @@ def carregar_landing(origem: Path, lake: Path, orquestrador: Path, lote: str) ->
             shutil.copyfile(arquivo, destino / arquivo.name)
             copiados.append(arquivo.name)
     return copiados
-
-
-def _ler_linhas(arquivo: Path, formato: str) -> list[dict]:
-    texto = arquivo.read_text(encoding="utf-8")
-    if formato == "json":
-        linhas = [(n, json.loads(t)) for n, t in enumerate(texto.splitlines(), 1) if t.strip()]
-    else:
-        linhas = list(enumerate(csv.DictReader(io.StringIO(texto)), 2))  # a linha 1 é o cabeçalho
-    lote = arquivo.parent.name
-    return [{**{c: None if v is None else str(v) for c, v in dados.items()},
-             "_arquivo_origem": f"{lote}/{arquivo.name}", "_linha_origem": n,
-             "_dt_ingestao": datetime.strptime(lote, FORMATO_LOTE).replace(tzinfo=timezone.utc)}
-            for n, dados in linhas]
-
-
-def carregar_bronze(lake: Path, orquestrador: Path) -> dict[str, int]:
-    """pl_bronze: refaz a bronze com todos os arquivos da landing, em texto e com a linhagem."""
-    contagens = {}
-    for item in ler_orquestrador(orquestrador, "Bronze"):
-        pasta = lake / item["SourceStorage"] / item["SourceFolder"]
-        linhas = [linha for arquivo in sorted(pasta.glob(f"*/*.{item['SourceFormat']}"))
-                  for linha in _ler_linhas(arquivo, item["SourceFormat"])]
-        tipos = {"_linha_origem": pa.int64(), "_dt_ingestao": pa.timestamp("us", tz="UTC")}
-        esquema = pa.schema([(coluna, tipos.get(coluna, pa.string())) for coluna in linhas[0]])
-        destino = lake / item["TargetStorage"] / item["TargetTable"]
-        shutil.rmtree(destino, ignore_errors=True)
-        destino.mkdir(parents=True)
-        pq.write_table(pa.Table.from_pylist(linhas, esquema), destino / "part-00000.snappy.parquet",
-                       compression="snappy")
-        contagens[item["TargetTable"]] = len(linhas)
-    return contagens

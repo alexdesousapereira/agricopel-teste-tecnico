@@ -29,8 +29,8 @@ def main() -> None:
 
     texto = ["# Evidências de execução\n",
              "Gerado por `local/gerar_evidencias.py` a partir do lake local (Spark 3.5 e Delta 3.3 em Docker). "
-             "A landing e a bronze foram feitas pelo simulador do Data Factory, e não pelo serviço na Azure.\n",
-             "## Linhas na bronze\n", "A execução 2 reenviou os mesmos três arquivos. Por isso, a bronze tem duas cópias de cada linha.\n", "| Entidade | Linhas |\n|---|---|",
+             "A landing foi feita pelo simulador do Data Factory, e não pelo serviço na Azure.\n",
+             "## Linhas na bronze\n", "As execuções 2 e 3 reenviaram os mesmos três arquivos. Por isso, a bronze tem três cópias de cada linha.\n", "| Entidade | Linhas |\n|---|---|",
              *[f"| {e} | {n} |" for e, n in bronze.items()], ""]
     for numero, linha in enumerate(ordem, 1):
         do_id = execucoes.where(execucoes.id_execucao == linha.id_execucao)

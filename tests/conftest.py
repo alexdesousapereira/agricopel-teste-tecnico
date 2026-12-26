@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from sessao_local import criar_spark
-from simular_datafactory import carregar_bronze, carregar_landing
-from vendas_lakehouse import gold, silver
+from simular_datafactory import carregar_landing, ler_orquestrador
+from vendas_lakehouse import bronze, gold, silver
 from vendas_lakehouse.config import Lake
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -41,7 +41,8 @@ class Ambiente:
     def ingerir(self) -> str:
         self.numero += 1
         carregar_landing(self.origem, self.raiz, ORQUESTRADOR, f"2026010100000{self.numero}")
-        carregar_bronze(self.raiz, ORQUESTRADOR)
+        for item in ler_orquestrador(ORQUESTRADOR, "Bronze"):
+            bronze.carregar(self.spark, self.lake, item["TargetTable"], item["SourceFormat"], f"exec-{self.numero}", "incremental")
         for arquivo in self.origem.iterdir():  # o Data Factory esvazia a entrada depois da cópia
             arquivo.unlink()
         return f"exec-{self.numero}"

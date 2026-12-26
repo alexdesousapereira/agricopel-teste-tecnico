@@ -8,12 +8,12 @@ publica dois relatórios: vendas por país e produto, e desempenho por tipo de c
 | Camada | Formato | Quem processa | Código |
 |---|---|---|---|
 | Landing | Original (CSV e JSON) | Data Factory, Copy | [pl_landing](datafactory/pipeline/pl_landing.json) |
-| Bronze | Parquet | Data Factory, Data Flow | [pl_bronze](datafactory/pipeline/pl_bronze.json) |
-| Silver | Parquet | Databricks | [notebooks 001 a 003](databricks/notebooks) |
-| Gold | Delta | Databricks | [notebooks 004 a 010](databricks/notebooks) |
+| Bronze | Parquet | Databricks | [notebook 001](databricks/notebooks) |
+| Silver | Parquet | Databricks | [notebooks 002 a 004](databricks/notebooks) |
+| Gold | Delta | Databricks | [notebooks 005 a 011](databricks/notebooks) |
 
 O que rodar, e em que ordem, está em [Orquestrador.xlsx](orquestrador/Orquestrador.xlsx). O Data Factory lê uma aba por camada, e cada
-linha das abas Silver e Gold aponta para o notebook de uma tabela.
+linha das abas Bronze, Silver e Gold aponta para um notebook. Na bronze ele é o mesmo para as três tabelas; na silver e na gold, um por tabela.
 
 São cinco pipelines: `pl_master` chama `pl_landing`, `pl_bronze`, `pl_silver` e `pl_gold`. Os quatro têm a mesma forma: ler a planilha, percorrer as
 linhas ativas e executar uma atividade para cada uma.
@@ -36,8 +36,8 @@ Contagens e testes de cada execução: [evidencias/contagens.md](evidencias/cont
 
 | Parte | Situação |
 |---|---|
-| Notebooks da silver e da gold | Executados localmente, com Spark 3.5 e Delta 3.3 em Docker |
-| Landing e bronze | Executadas por um [simulador local](local/simular_datafactory.py), que lê a mesma planilha e gera as mesmas pastas e colunas |
+| Notebooks da bronze, da silver e da gold | Executados localmente, com Spark 3.5 e Delta 3.3 em Docker |
+| Landing | Executada por um [simulador local](local/simular_datafactory.py), que lê a mesma planilha e gera as mesmas pastas |
 | Definições do Data Factory | Escritas em JSON. Referências e parâmetros conferidos por teste, mas **não publicadas nem executadas na Azure** |
 | `000 Setup` e scripts SQL | Escritos, não executados: dependem do Unity Catalog |
 
@@ -62,13 +62,13 @@ No Git Bash do Windows, defina antes `MSYS_NO_PATHCONV=1`.
 | `--modo` | `incremental` (padrão) refaz só os meses com arquivos novos. `completa` refaz todos |
 | `--origem` | Pasta com os arquivos de entrada. Padrão: `dados` |
 | `--evidencias` | Pasta para salvar os notebooks com as saídas |
-| `--extras 011 012` | Roda também a manutenção e as consultas |
+| `--extras 012 013` | Roda também a manutenção e as consultas |
 | `--limpar` | Apaga o lake local antes de começar |
 
 ## Como testar
 
 ```bash
-docker compose run --rm testes pytest -q -p no:cacheprovider tests/test_regras.py tests/test_datafactory.py
+docker compose run --rm testes pytest -q -p no:cacheprovider tests/test_regras.py tests/test_datafactory.py tests/test_bronze.py
 docker compose run --rm testes pytest -q -p no:cacheprovider tests/test_cargas.py    # ponta a ponta, alguns minutos
 ```
 
@@ -82,5 +82,5 @@ docker compose run --rm testes pytest -q -p no:cacheprovider tests/test_cargas.p
 | [specs/001-lakehouse-vendas](specs/001-lakehouse-vendas/spec.md) | Especificação, plano e tarefas (Spec Kit) |
 | [apresentacao](apresentacao) | Apresentação executiva |
 | `databricks/src/vendas_lakehouse` | Regras e cargas em PySpark, usadas pelos notebooks |
-| `datafactory` | Pipelines, data flows, datasets, conexões e gatilho |
+| `datafactory` | Pipelines, datasets, conexões e gatilho |
 | `local` | Ambiente local e simulador do Data Factory |

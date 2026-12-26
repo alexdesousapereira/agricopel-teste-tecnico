@@ -16,6 +16,12 @@
 - Saiu o controle de arquivos por hash. A landing guarda uma pasta por carga, a bronze é refeita e o reenvio é tratado venda a venda.
 - Testes e evidências refeitos.
 
+## 26/12/2026
+
+- Bronze: os dois data flows foram trocados pelo notebook `001 Bronze`, chamado uma vez por tabela ([ADR 0007](arquitetura/adr/0007-notebook-na-bronze.md)). Os demais notebooks avançaram um número.
+- O Data Factory agora só move arquivos e orquestra. Saíram também os datasets de CSV, JSON e Parquet.
+- Testes novos da bronze, e testes e evidências refeitos. Falta executar na Azure.
+
 **Pendências**
 
 - Publicar e validar o Data Factory e o Unity Catalog na Azure.

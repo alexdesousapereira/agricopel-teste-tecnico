@@ -13,10 +13,10 @@ Este roteiro ainda não foi executado. Os itens marcados com ⚠ são os que mai
 | Identidade | Onde | Papel |
 |---|---|---|
 | Data Factory | `config` | Storage Blob Data Reader |
-| Data Factory | `entrada`, `landing` e `bronze` | Storage Blob Data Contributor |
+| Data Factory | `entrada` e `landing` | Storage Blob Data Contributor |
 | Data Factory | Workspace do Databricks | Contributor |
-| Access Connector do Databricks | `bronze` | Storage Blob Data Reader |
-| Access Connector do Databricks | `silver`, `gold` e `controle` | Storage Blob Data Contributor |
+| Access Connector do Databricks | `landing` | Storage Blob Data Reader |
+| Access Connector do Databricks | `bronze`, `silver`, `gold` e `controle` | Storage Blob Data Contributor |
 
 Nenhuma dessas ligações usa chave ou senha. Se uma fonte futura exigir senha, ela fica no Key Vault.
 
@@ -33,13 +33,13 @@ Nenhuma dessas ligações usa chave ou senha. Se uma fonte futura exigir senha, 
 1. Envie os três arquivos para as pastas `clientes`, `produtos` e `vendas` do container `entrada`.
 2. Execute `pl_master`.
 3. ⚠ Confira se os arquivos saíram de `entrada` e estão em `landing/<entidade>/<data e hora>/`.
-4. ⚠ Confira `_linha_origem` na bronze: a linha 2 de `vendas.csv` precisa ser Produto 1, Canadá, R$ 32.370,00. A numeração depende da leitura em partição única.
+4. ⚠ Confira `_linha_origem` na bronze: a linha 2 de `vendas.csv` precisa ser Produto 1, Canadá, R$ 32.370,00.
 5. ⚠ Confira se as colunas da bronze chegaram como texto, por exemplo `quantidade` igual a `888.0`, e se `_arquivo_origem` tem a forma `20270104080000/vendas.csv`.
 6. Compare com [evidencias/contagens.md](../evidencias/contagens.md): 700 vendas e R$ 127.931.598,50.
 7. Envie os mesmos arquivos e execute `pl_master` de novo: a fato deve ter 0 linhas gravadas.
 8. Execute `01_catalogo_tabelas.sql` e `02_permissoes.sql`, e teste o acesso com um usuário de cada grupo.
 9. Ative o gatilho `tr_vendas_diario`, que é publicado parado.
-10. Agende `011 Manutencao Delta` em um job semanal do Databricks.
+10. Agende `012 Manutencao Delta` em um job semanal do Databricks.
 
 ## 5. Alertas no Azure Monitor
 

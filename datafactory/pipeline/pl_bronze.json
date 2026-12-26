@@ -1,7 +1,7 @@
 {
   "name": "pl_bronze",
   "properties": {
-    "description": "Converte em Parquet os arquivos da landing, uma tabela por entidade.",
+    "description": "Executa o notebook da bronze uma vez por linha da aba Bronze, informando a tabela e o formato.",
     "activities": [
       {
         "name": "Orquestrador",
@@ -70,128 +70,60 @@
             "value": "@activity('Somente ativos').output.value",
             "type": "Expression"
           },
-          "isSequential": false,
+          "isSequential": true,
           "activities": [
             {
-              "name": "Se for JSON",
-              "type": "IfCondition",
+              "name": "Notebook Bronze",
+              "type": "DatabricksNotebook",
               "dependsOn": [],
+              "policy": {
+                "timeout": "0.01:00:00",
+                "retry": 1,
+                "retryIntervalInSeconds": 60,
+                "secureOutput": false,
+                "secureInput": false
+              },
               "typeProperties": {
-                "expression": {
-                  "value": "@equals(item().SourceFormat, 'json')",
+                "notebookPath": {
+                  "value": "@item().Notebook",
                   "type": "Expression"
                 },
-                "ifTrueActivities": [
-                  {
-                    "name": "JSON para Parquet",
-                    "type": "ExecuteDataFlow",
-                    "dependsOn": [],
-                    "policy": {
-                      "timeout": "0.01:00:00",
-                      "retry": 2,
-                      "retryIntervalInSeconds": 60,
-                      "secureOutput": false,
-                      "secureInput": false
-                    },
-                    "typeProperties": {
-                      "dataflow": {
-                        "referenceName": "df_bronze_json",
-                        "type": "DataFlowReference",
-                        "parameters": {
-                          "p_arquivos": {
-                            "value": "'@{concat(item().SourceFolder, '/*/*.', item().SourceFormat)}'",
-                            "type": "Expression"
-                          }
-                        },
-                        "datasetParameters": {
-                          "origem": {
-                            "container": {
-                              "value": "@item().SourceStorage",
-                              "type": "Expression"
-                            },
-                            "pasta": {
-                              "value": "@item().SourceFolder",
-                              "type": "Expression"
-                            }
-                          },
-                          "bronze": {
-                            "container": {
-                              "value": "@item().TargetStorage",
-                              "type": "Expression"
-                            },
-                            "pasta": {
-                              "value": "@item().TargetTable",
-                              "type": "Expression"
-                            }
-                          }
-                        }
-                      },
-                      "compute": {
-                        "coreCount": 8,
-                        "computeType": "General"
-                      },
-                      "traceLevel": "Coarse"
-                    }
+                "baseParameters": {
+                  "entidade": {
+                    "value": "@item().TargetTable",
+                    "type": "Expression"
+                  },
+                  "formato": {
+                    "value": "@item().SourceFormat",
+                    "type": "Expression"
+                  },
+                  "id_execucao": {
+                    "value": "@pipeline().parameters.p_id_execucao",
+                    "type": "Expression"
+                  },
+                  "modo": {
+                    "value": "@pipeline().parameters.p_modo",
+                    "type": "Expression"
                   }
-                ],
-                "ifFalseActivities": [
-                  {
-                    "name": "CSV para Parquet",
-                    "type": "ExecuteDataFlow",
-                    "dependsOn": [],
-                    "policy": {
-                      "timeout": "0.01:00:00",
-                      "retry": 2,
-                      "retryIntervalInSeconds": 60,
-                      "secureOutput": false,
-                      "secureInput": false
-                    },
-                    "typeProperties": {
-                      "dataflow": {
-                        "referenceName": "df_bronze_csv",
-                        "type": "DataFlowReference",
-                        "parameters": {
-                          "p_arquivos": {
-                            "value": "'@{concat(item().SourceFolder, '/*/*.', item().SourceFormat)}'",
-                            "type": "Expression"
-                          }
-                        },
-                        "datasetParameters": {
-                          "origem": {
-                            "container": {
-                              "value": "@item().SourceStorage",
-                              "type": "Expression"
-                            },
-                            "pasta": {
-                              "value": "@item().SourceFolder",
-                              "type": "Expression"
-                            }
-                          },
-                          "bronze": {
-                            "container": {
-                              "value": "@item().TargetStorage",
-                              "type": "Expression"
-                            },
-                            "pasta": {
-                              "value": "@item().TargetTable",
-                              "type": "Expression"
-                            }
-                          }
-                        }
-                      },
-                      "compute": {
-                        "coreCount": 8,
-                        "computeType": "General"
-                      },
-                      "traceLevel": "Coarse"
-                    }
-                  }
-                ]
+                }
+              },
+              "linkedServiceName": {
+                "referenceName": "ls_databricks",
+                "type": "LinkedServiceReference"
               }
             }
           ]
         }
       }
-    ]
+    ],
+    "parameters": {
+      "p_modo": {
+        "type": "string",
+        "defaultValue": "incremental"
+      },
+      "p_id_execucao": {
+        "type": "string"
+      }
+    }
   }
 }
