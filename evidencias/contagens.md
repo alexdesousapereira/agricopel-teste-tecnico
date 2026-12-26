@@ -14,24 +14,24 @@ As execuções 2 e 3 reenviaram os mesmos três arquivos. Por isso, a bronze tem
 
 ## Execução 1 (incremental)
 
-`8ed249cf-979b-4491-bad8-c2d8ac356294`
+`b1cf17a0-7871-4521-a1e2-45f7a583cfb8`
 
 Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
-| camada | tabela | linhas_lidas | linhas_gravadas | linhas_rejeitadas | linhas_repetidas |
-|---|---|---|---|---|---|
-| bronze | clientes | 25 | 25 | 0 | 0 |
-| bronze | produtos | 42 | 42 | 0 | 0 |
-| bronze | vendas | 700 | 700 | 0 | 0 |
-| silver | clientes | 25 | 25 | 0 | 0 |
-| silver | produtos | 42 | 42 | 0 | 0 |
-| silver | vendas | 700 | 700 | 0 | 0 |
-| gold | dim_cliente | 25 | 25 | 0 | 0 |
-| gold | dim_produto | 6 | 6 | 0 | 0 |
-| gold | dim_calendario | 730 | 730 | 0 | 0 |
-| gold | fato_vendas | 700 | 700 | 0 | 0 |
-| gold | rel_vendas_pais_produto | 700 | 30 | 0 | 0 |
-| gold | rel_desempenho_tipo_cliente | 700 | 5 | 0 | 0 |
+| carga | camada | tabela | linhas_lidas | linhas_gravadas | linhas_rejeitadas | linhas_repetidas |
+|---|---|---|---|---|---|---|
+| incremental | bronze | clientes | 25 | 25 | 0 | 0 |
+| incremental | bronze | produtos | 42 | 42 | 0 | 0 |
+| incremental | bronze | vendas | 700 | 700 | 0 | 0 |
+| full | silver | clientes | 25 | 25 | 0 | 0 |
+| full | silver | produtos | 42 | 42 | 0 | 0 |
+| incremental | silver | vendas | 700 | 700 | 0 | 0 |
+| incremental | gold | dim_cliente | 25 | 25 | 0 | 0 |
+| incremental | gold | dim_produto | 6 | 6 | 0 | 0 |
+| incremental | gold | dim_calendario | 730 | 730 | 0 | 0 |
+| incremental | gold | fato_vendas | 700 | 700 | 0 | 0 |
+| full | gold | rel_vendas_pais_produto | 700 | 30 | 0 | 0 |
+| full | gold | rel_desempenho_tipo_cliente | 700 | 5 | 0 | 0 |
 
 **Validação da gold**
 
@@ -51,24 +51,24 @@ Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
 ## Execução 2 (incremental)
 
-`28a47cc4-fed4-4c00-b628-d0b06a8e0c4a`
+`a301b1e7-95eb-41d4-903c-1003650d0a05`
 
 Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
-| camada | tabela | linhas_lidas | linhas_gravadas | linhas_rejeitadas | linhas_repetidas |
-|---|---|---|---|---|---|
-| bronze | clientes | 50 | 50 | 0 | 0 |
-| bronze | produtos | 84 | 84 | 0 | 0 |
-| bronze | vendas | 1400 | 1400 | 0 | 0 |
-| silver | clientes | 50 | 25 | 0 | 0 |
-| silver | produtos | 84 | 42 | 0 | 0 |
-| silver | vendas | 1400 | 700 | 0 | 700 |
-| gold | dim_cliente | 25 | 0 | 0 | 0 |
-| gold | dim_produto | 6 | 0 | 0 | 0 |
-| gold | dim_calendario | 730 | 0 | 0 | 0 |
-| gold | fato_vendas | 700 | 0 | 0 | 0 |
-| gold | rel_vendas_pais_produto | 700 | 30 | 0 | 0 |
-| gold | rel_desempenho_tipo_cliente | 700 | 5 | 0 | 0 |
+| carga | camada | tabela | linhas_lidas | linhas_gravadas | linhas_rejeitadas | linhas_repetidas |
+|---|---|---|---|---|---|---|
+| incremental | bronze | clientes | 25 | 25 | 0 | 0 |
+| incremental | bronze | produtos | 42 | 42 | 0 | 0 |
+| incremental | bronze | vendas | 700 | 700 | 0 | 0 |
+| full | silver | clientes | 50 | 25 | 0 | 0 |
+| full | silver | produtos | 84 | 42 | 0 | 0 |
+| incremental | silver | vendas | 1400 | 700 | 0 | 700 |
+| incremental | gold | dim_cliente | 25 | 0 | 0 | 0 |
+| incremental | gold | dim_produto | 6 | 0 | 0 | 0 |
+| incremental | gold | dim_calendario | 730 | 0 | 0 | 0 |
+| incremental | gold | fato_vendas | 700 | 0 | 0 | 0 |
+| full | gold | rel_vendas_pais_produto | 700 | 30 | 0 | 0 |
+| full | gold | rel_desempenho_tipo_cliente | 700 | 5 | 0 | 0 |
 
 **Validação da gold**
 
@@ -88,24 +88,24 @@ Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
 ## Execução 3 (completa)
 
-`fa88865c-ce70-4b7e-a797-e29a1ceafb9d`
+`f9f898c1-e9e6-4cf3-93d8-4a1fb659e08a`
 
 Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.
 
-| camada | tabela | linhas_lidas | linhas_gravadas | linhas_rejeitadas | linhas_repetidas |
-|---|---|---|---|---|---|
-| bronze | clientes | 75 | 75 | 0 | 0 |
-| bronze | produtos | 126 | 126 | 0 | 0 |
-| bronze | vendas | 2100 | 2100 | 0 | 0 |
-| silver | clientes | 75 | 25 | 0 | 0 |
-| silver | produtos | 126 | 42 | 0 | 0 |
-| silver | vendas | 2100 | 700 | 0 | 1400 |
-| gold | dim_cliente | 25 | 0 | 0 | 0 |
-| gold | dim_produto | 6 | 0 | 0 | 0 |
-| gold | dim_calendario | 730 | 0 | 0 | 0 |
-| gold | fato_vendas | 700 | 0 | 0 | 0 |
-| gold | rel_vendas_pais_produto | 700 | 30 | 0 | 0 |
-| gold | rel_desempenho_tipo_cliente | 700 | 5 | 0 | 0 |
+| carga | camada | tabela | linhas_lidas | linhas_gravadas | linhas_rejeitadas | linhas_repetidas |
+|---|---|---|---|---|---|---|
+| full | bronze | clientes | 75 | 75 | 0 | 0 |
+| full | bronze | produtos | 126 | 126 | 0 | 0 |
+| full | bronze | vendas | 2100 | 2100 | 0 | 0 |
+| full | silver | clientes | 75 | 25 | 0 | 0 |
+| full | silver | produtos | 126 | 42 | 0 | 0 |
+| full | silver | vendas | 2100 | 700 | 0 | 1400 |
+| full | gold | dim_cliente | 25 | 0 | 0 | 0 |
+| full | gold | dim_produto | 6 | 0 | 0 | 0 |
+| full | gold | dim_calendario | 730 | 0 | 0 | 0 |
+| full | gold | fato_vendas | 700 | 0 | 0 | 0 |
+| full | gold | rel_vendas_pais_produto | 700 | 30 | 0 | 0 |
+| full | gold | rel_desempenho_tipo_cliente | 700 | 5 | 0 | 0 |
 
 **Validação da gold**
 

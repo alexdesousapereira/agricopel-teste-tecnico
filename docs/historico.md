@@ -22,6 +22,13 @@
 - O Data Factory agora só move arquivos e orquestra. Saíram também os datasets de CSV, JSON e Parquet.
 - Testes novos da bronze, e testes e evidências refeitos. Falta executar na Azure.
 
+### Notebooks em código direto
+
+- Os notebooks foram reescritos no estilo dos exemplos fornecidos, sem funções. A biblioteca `databricks/src` saiu.
+- As colunas do orquestrador viraram parâmetros dos notebooks, com o tipo de carga (`SourceLoad`) e o filtro (`SourceFilter`) por tabela.
+- Bronze, `silver.vendas`, dimensões e fato são incrementais pela data de ingestão ([ADR 0008](arquitetura/adr/0008-incremental-pela-data-de-ingestao.md)). A tabela `controle.arquivos_processados` saiu.
+- Constituição alterada para a versão 2.0.0: as regras ficam nos notebooks, e os testes executam os próprios notebooks.
+
 **Pendências**
 
 - Publicar e validar o Data Factory e o Unity Catalog na Azure.

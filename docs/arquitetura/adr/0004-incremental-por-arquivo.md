@@ -1,6 +1,6 @@
 # ADR 0004: Incremental por arquivo, e não por data
 
-**Status:** aceita
+**Status:** substituída pela [ADR 0008](0008-incremental-pela-data-de-ingestao.md)
 
 ## Contexto
 

@@ -17,7 +17,7 @@ formato, que só podiam ser testados na Azure.
 
 ## Decisão
 
-Um único notebook, `001 Bronze`, chamado pelo `pl_bronze` uma vez para cada linha da aba Bronze. O Data Factory informa a tabela e o formato. O Copy
+Um único notebook, `001 Bronze`, chamado pelo `pl_bronze` uma vez para cada linha da aba Bronze. O Data Factory informa os parâmetros da planilha. O Copy
 continua na landing.
 
 ## Consequências
@@ -26,4 +26,4 @@ continua na landing.
 - A linha é calculada pela posição no arquivo, e funciona mesmo quando o Spark divide um arquivo grande.
 - Um CSV com cabeçalho diferente dos demais interrompe a carga, em vez de trocar valores de coluna.
 - O Databricks passa a ler a landing e a escrever na bronze. O Data Factory perde o acesso à bronze.
-- A bronze continua refeita por inteiro a cada carga, e o custo cresce com o histórico.
+- A bronze passa a ser incremental: cada lote da landing é uma partição, e só os lotes novos são gravados.

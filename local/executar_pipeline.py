@@ -6,7 +6,6 @@ Exemplos:
 """
 import argparse
 import logging
-import os
 import shutil
 import uuid
 from pathlib import Path
@@ -15,7 +14,7 @@ import nbformat
 from jupyter_client.manager import KernelManager
 from nbclient import NotebookClient
 
-from simular_datafactory import carregar_landing, ler_orquestrador, novo_lote
+from simular_datafactory import carregar_landing, ler_orquestrador, novo_lote, parametros_do_notebook
 
 RAIZ = Path(__file__).resolve().parents[1]
 ORQUESTRADOR = RAIZ / "orquestrador" / "Orquestrador.xlsx"
@@ -32,7 +31,7 @@ def executar_notebooks(etapas: list[tuple[Path, dict[str, str]]], destino: Path 
     try:
         cliente.wait_for_ready(timeout=300)
         for caminho, parametros in etapas:
-            nome = " ".join([caminho.stem, *([parametros["entidade"]] if parametros else [])])
+            nome = " ".join([caminho.stem, *([parametros["TargetTable"]] if caminho.stem == "001 Bronze" else [])])
             log.info("notebook: %s", nome)
             variaveis = {f"PARAM_{chave}": valor for chave, valor in parametros.items()}
             cliente.execute_interactive(f"import os; os.environ.update({variaveis!r})", timeout=60)
@@ -63,7 +62,6 @@ def main() -> None:
         for item in lake.iterdir():
             shutil.rmtree(item)
     id_execucao = str(uuid.uuid4())
-    os.environ.update(PARAM_id_execucao=id_execucao, PARAM_modo=args.modo)
 
     log.info("execução %s, modo %s", id_execucao, args.modo)
     log.info("arquivos novos: %s", carregar_landing(args.origem, lake, ORQUESTRADOR, novo_lote()) or "nenhum")
@@ -72,8 +70,8 @@ def main() -> None:
     etapas = []
     for aba in ("Bronze", "Silver", "Gold"):
         for item in ler_orquestrador(ORQUESTRADOR, aba):
-            parametros = {"entidade": item["TargetTable"], "formato": item["SourceFormat"]} if aba == "Bronze" else {}
-            etapas.append((pasta / f"{item['Notebook'].rsplit('/', 1)[1]}.ipynb", parametros))
+            notebook = pasta / f"{item['Notebook'].rsplit('/', 1)[1]}.ipynb"
+            etapas.append((notebook, parametros_do_notebook(aba, item, id_execucao, args.modo)))
     etapas += [(arquivo, {}) for n in args.extras for arquivo in sorted(pasta.glob(f"{n} *.ipynb"))]
     executar_notebooks(etapas, args.evidencias)
     log.info("concluído")

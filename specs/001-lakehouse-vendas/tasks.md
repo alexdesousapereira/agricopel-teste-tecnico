@@ -15,18 +15,18 @@
 
 ## Phase 3: User Story 1
 
-- [X] T006 [US1] Implementar as regras em `regras.py`, com testes
-- [X] T007 [US1] Implementar a carga da silver em `silver.py`
-- [X] T008 [US1] Implementar dimensões, fato e relatórios em `gold.py`
+- [X] T006 [US1] Implementar as regras no notebook 004, com testes
+- [X] T007 [US1] Implementar a carga da silver nos notebooks 002 a 004
+- [X] T008 [US1] Implementar dimensões, fato e relatórios nos notebooks 005 a 010
 
 ## Phase 4: User Story 2
 
-- [X] T009 [US2] Implementar o controle por arquivo em `controle.py`
+- [X] T009 [US2] Implementar a carga incremental pela data de ingestão
 - [X] T010 [US2] Testar reenvio, sobreposição, atraso e reprocesso em `tests/test_cargas.py`
 
 ## Phase 5: User Story 3
 
-- [X] T011 [US3] Validar a gold em `validacao.py` e no notebook 011
+- [X] T011 [US3] Validar a gold no notebook 011
 - [X] T012 [US3] Exportar as evidências
 
 ## Phase 6: User Story 4
@@ -40,4 +40,5 @@
 - [X] T016 Apresentação executiva
 - [X] T018 Simplificar: cinco pipelines e um notebook por tabela
 - [X] T019 Trocar os data flows da bronze por um notebook, com testes em `tests/test_bronze.py`
+- [X] T020 Reescrever os notebooks em código direto, com os parâmetros do orquestrador
 - [ ] T017 Publicar e executar o Data Factory na Azure, seguindo `docs/implantacao.md`

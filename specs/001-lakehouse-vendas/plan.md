@@ -30,15 +30,14 @@ reproduz a parte do Data Factory, para o fluxo ser testado sem a Azure.
 | I. Requisitos | Tabela em `docs/requisitos-case.md` |
 | II. Fato e premissa | `docs/fonte-dados.md` e documentação técnica |
 | III. Rastro | `vendas_rejeitadas`, conciliação e teste de origem |
-| IV. Idempotência | `id_venda`, `MERGE` e controle por arquivo |
-| V. Defensável | Sete ADRs |
+| IV. Idempotência | `id_venda`, `MERGE` e filtro pela data de ingestão |
+| V. Defensável | Oito ADRs |
 | VI. Executado | Seção própria no README |
 
 ## Project Structure
 
 ```text
-databricks/notebooks/            passos e evidências
-databricks/src/vendas_lakehouse/ regras, bronze, silver, gold, controle e validação
+databricks/notebooks/            regras, cargas, validação e evidências
 databricks/sql/                  catálogo, permissões e consultas
 datafactory/                     definições em JSON
 orquestrador/                    planilha e gerador

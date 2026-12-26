@@ -31,7 +31,8 @@ As medições estão em [fonte-dados.md](fonte-dados.md).
 ![Arquitetura](arquitetura/arquitetura.png)
 
 O Data Factory orquestra tudo e processa a landing. O Databricks processa a bronze, a silver e a gold. A planilha `Orquestrador.xlsx` define
-quais arquivos, tabelas e notebooks rodam: incluir uma entidade na landing e na bronze é acrescentar uma linha, sem alterar pipeline.
+quais arquivos, tabelas e notebooks rodam: incluir uma entidade na landing e na bronze é acrescentar uma linha, sem alterar pipeline. As colunas da
+planilha chegam aos notebooks como parâmetros de mesmo nome, e definem se cada carga é `incremental` ou `full`.
 
 O case pede três camadas. **A landing foi acrescentada** para guardar o arquivo exatamente como chegou, pois a bronze já muda o formato para Parquet
 ([ADR 0001](arquitetura/adr/0001-quatro-camadas.md)).
@@ -39,7 +40,7 @@ O case pede três camadas. **A landing foi acrescentada** para guardar o arquivo
 | Camada | Formato | Escrita | Quem lê |
 |---|---|---|---|
 | Landing | Original | Só acrescenta: uma pasta por carga, com data e hora | Pipeline |
-| Bronze | Parquet | Refeita a partir da landing | Engenharia |
+| Bronze | Parquet | Acrescenta os lotes novos, um por partição | Engenharia |
 | Silver | Parquet | Refaz os meses com arquivos novos | Engenharia |
 | Gold | Delta | `MERGE` na fato e nas dimensões | Analistas e Power BI |
 
@@ -47,7 +48,7 @@ O case pede três camadas. **A landing foi acrescentada** para guardar o arquivo
 
 - Todas as colunas ficam como texto. Se o Spark interpretasse `2.47` como número, a informação para corrigir a quantidade se perderia.
 - Colunas acrescentadas: `_arquivo_origem` (carga e nome do arquivo), `_linha_origem` e `_dt_ingestao`.
-- A tabela é refeita com todos os arquivos da landing. É simples, e uma falha se corrige sozinha na execução seguinte. O custo cresce com o histórico (questão 03).
+- Só os lotes novos são lidos. Cada lote é uma partição (`_lote`), então repetir a carga regrava a mesma partição, sem duplicar.
 - Um único notebook, `001 Bronze`, atende as três tabelas: não há regra de negócio, só a conversão. A atividade Copy não numera as linhas, e o case exige
   rastrear até a linha ([ADR 0007](arquitetura/adr/0007-notebook-na-bronze.md)).
 - Um CSV com cabeçalho diferente dos demais interrompe a carga, em vez de trocar valores de coluna.
@@ -140,10 +141,19 @@ a bronze. O resultado fica em `controle.validacoes`.
 | Um arquivo novo repete parte das vendas | Só as repetidas vão para `vendas_rejeitadas` com R08 |
 | Chega uma venda atrasada | O mês dela é refeito |
 | A execução falha no meio | O arquivo continua pendente e entra na próxima |
-| Uma regra muda | `p_modo = completa` refaz tudo a partir da bronze |
+| Uma regra muda | `p_modo = completa` refaz tudo a partir da landing |
+| O cadastro ganha um cliente ou preço | Todos os meses são refeitos, para atualizar os alertas |
 
-O controle compara os arquivos recebidos com os concluídos por etapa. Usar a maior data da fato, como é comum, perderia vendas atrasadas
-([ADR 0004](arquitetura/adr/0004-incremental-por-arquivo.md)).
+Cada notebook filtra o que chegou depois da sua última carga, registrada em `controle.execucoes`. O filtro usa a data de ingestão. Usar a maior data da
+venda, como é comum, perderia vendas atrasadas ([ADR 0008](arquitetura/adr/0008-incremental-pela-data-de-ingestao.md)).
+
+| Tabela | Carga | Como grava |
+|---|---|---|
+| Bronze | Incremental | Partição do lote |
+| `silver.clientes` e `silver.produtos` | Completa | Sobrescreve: são dezenas de linhas |
+| `silver.vendas` | Incremental | Partições dos meses com vendas novas |
+| Dimensões e fato | Incremental | `MERGE` pela chave |
+| Relatórios | Completa | Recalcula a partir da fato |
 
 **Limitação conhecida:** sem número de pedido na origem, uma venda corrigida entra como nova e a antiga permanece. A solução depende da pergunta 3.
 
@@ -198,7 +208,7 @@ O custo não foi medido, pois não houve execução na Azure.
 Nesta ordem:
 
 1. **Silver em Parquet.** É o primeiro limite: cada arquivo novo refaz meses inteiros. Com Delta, um `MERGE` alteraria só as linhas novas.
-2. **Bronze refeita por inteiro.** Cada carga relê todos os arquivos já recebidos. O Auto Loader, no Databricks, leria só os novos.
+2. **Leitura da bronze pela silver.** Para refazer um mês, a silver lê toda a bronze, que está organizada por lote. Com a silver em Delta, bastaria ler os lotes novos.
 3. **Arquivos muito grandes.** A numeração das linhas ordena cada arquivo em uma única tarefa. Dividir o arquivo na origem resolveria.
 4. **Fato.** Com muitos GB, usar *liquid clustering* por data, em vez de partições fixas.
 5. **Relatórios.** Atualizar só os grupos alterados, em vez de recalcular tudo.

@@ -1,7 +1,7 @@
 {
   "name": "pl_gold",
   "properties": {
-    "description": "Executa, um por vez, os notebooks da aba Gold, na ordem da planilha.",
+    "description": "Executa, um por vez, os notebooks da aba Gold, na ordem da planilha. As colunas da planilha são os parâmetros do notebook.",
     "activities": [
       {
         "name": "Orquestrador",
@@ -93,8 +93,40 @@
                     "value": "@pipeline().parameters.p_id_execucao",
                     "type": "Expression"
                   },
-                  "modo": {
-                    "value": "@pipeline().parameters.p_modo",
+                  "SourceStorage": {
+                    "value": "@item().SourceStorage",
+                    "type": "Expression"
+                  },
+                  "SourceTables": {
+                    "value": "@item().SourceTables",
+                    "type": "Expression"
+                  },
+                  "SourceLoad": {
+                    "value": "@if(equals(pipeline().parameters.p_modo, 'completa'), 'full', item().SourceLoad)",
+                    "type": "Expression"
+                  },
+                  "SourceFilter": {
+                    "value": "@item().SourceFilter",
+                    "type": "Expression"
+                  },
+                  "TargetStorage": {
+                    "value": "@item().TargetStorage",
+                    "type": "Expression"
+                  },
+                  "TargetTable": {
+                    "value": "@item().TargetTable",
+                    "type": "Expression"
+                  },
+                  "TargetFormat": {
+                    "value": "@item().TargetFormat",
+                    "type": "Expression"
+                  },
+                  "TargetMode": {
+                    "value": "@item().TargetMode",
+                    "type": "Expression"
+                  },
+                  "TargetKey": {
+                    "value": "@item().TargetKey",
                     "type": "Expression"
                   }
                 }

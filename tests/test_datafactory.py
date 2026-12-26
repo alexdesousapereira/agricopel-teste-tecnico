@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from simular_datafactory import ler_orquestrador
+from simular_datafactory import ler_orquestrador, parametros_do_notebook
 
 RAIZ = Path(__file__).resolve().parents[1]
 ADF = RAIZ / "datafactory"
 PASTAS = {"PipelineReference": "pipeline", "DatasetReference": "dataset", "LinkedServiceReference": "linkedService"}
-RECURSOS = sorted(ADF.rglob("*.json"))
+RECURSOS = sorted(ADF.glob("*/*.json"))  # sem o publish_config.json, criado pelo Data Factory
 
 
 def _objetos(no):
@@ -67,7 +67,7 @@ def test_planilha_aponta_para_notebooks_e_colunas_existentes():
     usadas = {"Landing": "pl_landing", "Bronze": "pl_bronze", "Silver": "pl_silver", "Gold": "pl_gold"}
     for aba, pipeline in usadas.items():
         linhas = ler_orquestrador(planilha, aba)
-        colunas = set(re.findall(r"@item\(\)\.(\w+)", (ADF / "pipeline" / f"{pipeline}.json").read_text("utf-8")))
+        colunas = set(re.findall(r"item\(\)\.(\w+)", (ADF / "pipeline" / f"{pipeline}.json").read_text("utf-8")))
         assert linhas and colunas <= set(linhas[0])
         for linha in linhas:
             if "Notebook" in linha:
@@ -75,14 +75,29 @@ def test_planilha_aponta_para_notebooks_e_colunas_existentes():
                 assert (RAIZ / "databricks" / "notebooks" / f"{nome}.ipynb").exists()
 
 
-def test_pipeline_envia_os_parametros_que_o_notebook_declara():
+def test_notebooks_recebem_todos_os_parametros_que_declaram():
     for aba in ("Bronze", "Silver", "Gold"):
-        pipeline = _ler(ADF / "pipeline" / f"pl_{aba.lower()}.json")
-        enviados = next(set(o["baseParameters"]) for o in _objetos(pipeline) if "baseParameters" in o)
         for linha in ler_orquestrador(RAIZ / "orquestrador" / "Orquestrador.xlsx", aba):
             nome = linha["Notebook"].rsplit("/", 1)[1]
+            enviados = parametros_do_notebook(aba, linha, "id", "incremental")
             texto = (RAIZ / "databricks" / "notebooks" / f"{nome}.ipynb").read_text(encoding="utf-8")
-            assert enviados <= set(re.findall(r'widgets\.text\(\\"(\w+)', texto)), nome
+            padroes = dict(re.findall(r'widgets\.text\(\\"(\w+)\\", \\"([^"\\]*)', texto))
+            assert set(padroes) - {"base_path"} <= set(enviados), nome
+            if aba != "Bronze":  # o padrão, usado na execução manual, precisa ser igual ao da planilha
+                ignorar = {"base_path", "id_execucao"}
+                assert {n: v for n, v in padroes.items() if n not in ignorar}.items() <= enviados.items(), nome
+
+
+def test_planilha_nao_tem_celula_vazia():
+    for aba in ("Landing", "Bronze", "Silver", "Gold"):
+        for linha in ler_orquestrador(RAIZ / "orquestrador" / "Orquestrador.xlsx", aba):
+            assert all(valor not in (None, "") for valor in linha.values()), linha
+
+
+def test_notebooks_nao_tem_funcoes():
+    for arquivo in (RAIZ / "databricks" / "notebooks").glob("*.ipynb"):
+        for celula in _ler(arquivo)["cells"]:
+            assert not re.search(r"^\s*(def|class) |lambda", "".join(celula["source"]), re.M), arquivo.name
 
 
 def test_cada_notebook_grava_uma_tabela():

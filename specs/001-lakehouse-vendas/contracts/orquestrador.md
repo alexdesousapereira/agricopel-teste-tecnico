@@ -2,17 +2,20 @@
 
 Lido do container `config` pela atividade `Orquestrador` de cada pipeline. A primeira linha tem os nomes das colunas. Só linhas com `Flag = 1` são processadas.
 
-| Aba | Pipeline | Colunas usadas pelo pipeline |
+| Aba | Pipeline | Uso das colunas |
 |---|---|---|
-| `Landing` | `pl_landing` | `SourceStorage`, `SourceFolder`, `TargetStorage`, `TargetFolder` |
-| `Bronze` | `pl_bronze` | `Notebook`, `SourceFormat`, `TargetTable` |
-| `Silver` | `pl_silver` | `Notebook` |
-| `Gold` | `pl_gold` | `Notebook` |
+| `Landing` | `pl_landing` | Origem e destino da cópia |
+| `Bronze`, `Silver`, `Gold` | `pl_bronze`, `pl_silver`, `pl_gold` | `Notebook` é o caminho executado. As demais, exceto `Ordem` e `Flag`, são enviadas como parâmetros de mesmo nome |
 
-As demais colunas documentam a carga e não mudam o comportamento. Nas abas `Silver` e `Gold`, cada linha é uma tabela com seu notebook, e **a execução no Data Factory segue a ordem das linhas**: mantenha-as
-ordenadas pela coluna `Ordem`.
+**A execução segue a ordem das linhas**: mantenha-as ordenadas pela coluna `Ordem`. Na aba `Bronze`, as três linhas usam o mesmo notebook.
 
-Na aba `Bronze`, as três linhas usam o mesmo notebook.
+| Parâmetro | Significado |
+|---|---|
+| `SourceLoad` | `incremental` lê só o que chegou depois da última carga; `full` lê tudo. Com `p_modo = completa`, o pipeline envia `full` para todas |
+| `SourceFilter` | Coluna de data comparada com a última carga |
+| `SourceTables`, `TargetKey`, `PartitionBy` | Listas separadas por `\|` |
+| `TargetMode` | `overwrite` ou `append`. Com partição e carga incremental, troca só as partições lidas. `merge` é informativo |
+| `RejectLimit` | Fração máxima de vendas rejeitadas |
 
-Parâmetros recebidos pelos notebooks: `id_execucao`, `modo` (`incremental` ou `completa`) e, com valor padrão, `base_path`. O da bronze recebe também
-`entidade` (`TargetTable`) e `formato` (`SourceFormat`).
+Nenhuma célula fica vazia: `-` significa que a coluna não se aplica. Além da planilha, os notebooks recebem `id_execucao` e têm `base_path` com valor padrão.
+Um teste confere se todo parâmetro declarado é enviado e se os padrões dos notebooks são iguais aos da planilha.

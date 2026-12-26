@@ -28,7 +28,8 @@ A documentação MUST separar o que rodou localmente do que depende da Azure.
 
 ## Padrões de engenharia
 
-- Regras de negócio MUST ficar em funções puras, em `databricks/src`, com testes. Notebooks só organizam os passos e mostram evidências.
+- Regras de negócio MUST ficar nos notebooks, em código direto e passo a passo, sem funções nem classes. Os testes MUST executar os próprios notebooks.
+- O que muda entre tabelas (origem, destino, tipo de carga, chave e partição) MUST vir do orquestrador, e não do código.
 - Nomes MUST usar `snake_case`, em português.
 - Conversões MUST NOT ocultar valores desconhecidos: o que não é reconhecido vira rejeição.
 - Segredos MUST NOT entrar no Git.
@@ -38,4 +39,4 @@ A documentação MUST separar o que rodou localmente do que depende da Azure.
 
 Esta constituição prevalece sobre outras práticas do projeto. Alterações MUST ser registradas em `docs/historico.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-25
+**Version**: 2.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-26

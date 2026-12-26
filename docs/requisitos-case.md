@@ -6,8 +6,8 @@ Extraídos de `requisitos/Case_Eng_Dados_Senior_Candidato.pptx` e de `requisitos
 |---|---|---|
 | C01 | Ingerir os três arquivos sem transformação | `pl_landing`, `pl_bronze` |
 | C02 | Registrar data de ingestão e arquivo de origem | Colunas `_dt_ingestao` e `_arquivo_origem` da bronze |
-| C03 | Dados limpos, tipados e com regras explícitas | `regras.py`, notebook 004 |
-| C04 | Vendas enriquecidas com clientes e produtos | `enriquecer_vendas` |
+| C03 | Dados limpos, tipados e com regras explícitas | Notebook 004 |
+| C04 | Vendas enriquecidas com clientes e produtos | Notebook 004, etapa de enriquecimento |
 | C05 | Tabelas prontas para os relatórios, otimizadas | Notebooks 005 a 010 |
 | O01 | Recorrência e reenvio de arquivos | Uma pasta por carga na landing, `id_venda`, `tr_vendas_diario` |
 | O02 | Reprocessar não duplica nem perde, e inválidos não somem | `id_venda`, `vendas_rejeitadas`, conciliação |

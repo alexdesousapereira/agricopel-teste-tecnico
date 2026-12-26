@@ -14,5 +14,5 @@ RUN python -c "from delta import configure_spark_with_delta_pip as c; from pyspa
 # Define spark, dbutils e display nos notebooks, como o Databricks faz
 COPY local/ipython_startup.py /root/.ipython/profile_default/startup/00-databricks.py
 
-ENV PYTHONPATH=/projeto/databricks/src:/projeto/local PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 TZ=America/Sao_Paulo
+ENV PYTHONPATH=/projeto/local PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 TZ=America/Sao_Paulo
 WORKDIR /projeto

@@ -24,7 +24,7 @@ Nenhuma dessas ligações usa chave ou senha. Se uma fonte futura exigir senha, 
 
 1. Preencha em `ls_adls.json` e `ls_databricks.json` a conta, o workspace, o pool e a política. Esses valores não são segredos.
 2. Envie `Orquestrador.xlsx` para o container `config`.
-3. Importe o repositório em `/Shared/vendas-lakehouse`, com as pastas `databricks/notebooks` e `databricks/src`.
+3. Importe o repositório em `/Shared/vendas-lakehouse`, com a pasta `databricks/notebooks`.
 4. Troque `stvendaslakehouse` pelo nome da conta nos notebooks (parâmetro `base_path`) e nos scripts SQL.
 5. Execute o notebook `000 Setup`.
 

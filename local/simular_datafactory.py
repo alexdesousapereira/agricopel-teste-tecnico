@@ -1,14 +1,17 @@
-"""Reproduz localmente o que o Data Factory faz na landing, lendo o mesmo Orquestrador.xlsx.
+"""Reproduz localmente o que o Data Factory faz: a landing e o envio dos parâmetros da planilha aos notebooks.
 
-Não substitui o teste no Data Factory: serve para gerar as mesmas pastas que o notebook da bronze lê.
+Não substitui o teste no Data Factory: serve para gerar as mesmas pastas e os mesmos parâmetros que os notebooks recebem.
 """
+import json
 import logging
+import re
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
 import openpyxl
 
+PIPELINES = Path(__file__).resolve().parents[1] / "datafactory" / "pipeline"
 log = logging.getLogger("datafactory_local")
 FORMATO_LOTE = "%Y%m%d%H%M%S"
 
@@ -39,3 +42,19 @@ def carregar_landing(origem: Path, lake: Path, orquestrador: Path, lote: str) ->
             shutil.copyfile(arquivo, destino / arquivo.name)
             copiados.append(arquivo.name)
     return copiados
+
+
+def parametros_do_notebook(aba: str, item: dict, id_execucao: str, modo: str) -> dict[str, str]:
+    """Avalia, para uma linha da planilha, os parâmetros que o pipeline da camada envia ao notebook."""
+    pipeline = json.loads((PIPELINES / f"pl_{aba.lower()}.json").read_text(encoding="utf-8"))
+    iterador = pipeline["properties"]["activities"][-1]["typeProperties"]["activities"][0]
+    parametros = {}
+    for nome, valor in iterador["typeProperties"]["baseParameters"].items():
+        expressao = valor["value"]
+        if expressao == "@pipeline().parameters.p_id_execucao":
+            parametros[nome] = id_execucao
+        elif "p_modo" in expressao:
+            parametros[nome] = "full" if modo == "completa" else item["SourceLoad"]
+        else:
+            parametros[nome] = str(item[re.search(r"item\(\)\.(\w+)", expressao)[1]])
+    return parametros

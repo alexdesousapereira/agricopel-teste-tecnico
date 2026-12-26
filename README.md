@@ -15,6 +15,9 @@ publica dois relatórios: vendas por país e produto, e desempenho por tipo de c
 O que rodar, e em que ordem, está em [Orquestrador.xlsx](orquestrador/Orquestrador.xlsx). O Data Factory lê uma aba por camada, e cada
 linha das abas Bronze, Silver e Gold aponta para um notebook. Na bronze ele é o mesmo para as três tabelas; na silver e na gold, um por tabela.
 
+As colunas da planilha são os parâmetros dos notebooks: origem, destino, formato, chave, partição e tipo de carga. Com `SourceLoad = incremental`, o
+notebook lê só o que chegou depois da última carga; com `full`, lê tudo.
+
 São cinco pipelines: `pl_master` chama `pl_landing`, `pl_bronze`, `pl_silver` e `pl_gold`. Os quatro têm a mesma forma: ler a planilha, percorrer as
 linhas ativas e executar uma atividade para cada uma.
 
@@ -81,6 +84,7 @@ docker compose run --rm testes pytest -q -p no:cacheprovider tests/test_cargas.p
 | [docs/fonte-dados.md](docs/fonte-dados.md) | O que foi medido nos arquivos |
 | [specs/001-lakehouse-vendas](specs/001-lakehouse-vendas/spec.md) | Especificação, plano e tarefas (Spec Kit) |
 | [apresentacao](apresentacao) | Apresentação executiva |
-| `databricks/src/vendas_lakehouse` | Regras e cargas em PySpark, usadas pelos notebooks |
+| `databricks/notebooks` | Regras e cargas em PySpark, um passo por célula |
+| `databricks/sql` | Catálogo, permissões e consultas |
 | `datafactory` | Pipelines, datasets, conexões e gatilho |
 | `local` | Ambiente local e simulador do Data Factory |

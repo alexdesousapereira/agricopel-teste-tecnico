@@ -1,88 +1,78 @@
-"""Testes das regras de limpeza e qualidade."""
-from datetime import datetime
+"""Testes das regras de limpeza e qualidade, executadas pelos notebooks da bronze e da silver.
+
+Cada caso é uma linha do mesmo arquivo. O preço de cada um é diferente, para um caso não interferir no outro.
+"""
 from decimal import Decimal
 
 import pytest
-
-from vendas_lakehouse import regras
 
 BASE = {
     "produto": " Produto 1 ", "pais": "Canadá", "tipo_cliente": "Governo", "quantidade": "888.0",
     "preco_unitario": " R$ 20,00 ", "valor_total": " R$ 17.760,00 ", "data_venda": "01/01/2019",
     "mes": " Janeiro ", "ano": "2019",
 }
-ESQUEMA = ", ".join(f"{c} string" for c in regras.COLUNAS_ORIGEM) + (
-    ", _arquivo_origem string, _linha_origem bigint, _dt_ingestao timestamp")
+QUANTIDADES = [("2.47", "2.470,00", 2470), ("1.513", "1.513,00", 1513), ("3.2", "3.200,00", 3200),
+               ("888.0", "888,00", 888), ("2.0", "2,00", 2), ("2.0", "2.000,00", 2000)]
+REJEITADAS = [
+    ({"produto": "  "}, "R01"), ({"pais": ""}, "R02"), ({"tipo_cliente": " "}, "R03"),
+    ({"data_venda": "31/02/2019"}, "R04"), ({"data_venda": "2019-01-01"}, "R04"),
+    ({"preco_unitario": "grátis"}, "R05"), ({"preco_unitario": "R$ 20.00"}, "R05"), ({"valor_total": "R$ -5,00"}, "R06"),
+    ({"quantidade": "500.0"}, "R07"), ({"quantidade": "abc"}, "R07"),
+]
 
 
 @pytest.fixture(scope="module")
-def tratar(spark):
-    clientes = spark.createDataFrame([("Governo", "Canadá")], "tipo_cliente string, pais string")
-    produtos = spark.createDataFrame(
-        [("Produto 1", Decimal("20.00")), ("Produto 2", Decimal("20.00"))],
-        "produto string, preco_unitario decimal(18,2)")
+def silver(spark, tmp_path_factory):
+    """Roda os notebooks uma vez, com todos os casos. Devolve as linhas aceitas e as rejeitadas, por linha do arquivo."""
+    from conftest import Ambiente
 
-    def _tratar(*alteracoes: dict) -> list:
-        linhas = []
-        for n, alteracao in enumerate(alteracoes, 2):
-            dados = {**BASE, **alteracao}
-            arquivo = dados.pop("_arquivo", "1/vendas.csv")
-            linhas.append((*[dados[c] for c in regras.COLUNAS_ORIGEM], arquivo, n,
-                           datetime(2026, 1, int(arquivo[0]))))
-        df = regras.tipar_vendas(spark.createDataFrame(linhas, ESQUEMA))
-        return regras.tratar_vendas(df, clientes, produtos).orderBy("_linha_origem").collect()
+    ambiente = Ambiente(spark, tmp_path_factory.mktemp("regras"))
+    casos = [
+        {},                                                                                  # linha 2: válida
+        {"quantidade": "1.619", "valor_total": " R$ 32.370,00 "},                            # 3: arredondada
+        {"pais": "Peru", "produto": "Produto 9"},                                            # 4: fora do cadastro
+        {"mes": " Abil ", "data_venda": "02/01/2019"},                                       # 5: mês errado
+        {"data_venda": "03/01/2019"}, {"data_venda": "03/01/2019", "produto": "Produto 2"},  # 6 e 7: dois produtos
+        {"data_venda": "04/01/2019"}, {"data_venda": "04/01/2019"},                          # 8 e 9: linhas idênticas
+        *[{"quantidade": q, "preco_unitario": "R$ 1,00", "valor_total": f"R$ {v}"} for q, v, _ in QUANTIDADES],
+        *[troca for troca, _ in REJEITADAS],
+    ]
+    ambiente.entregar("vendas.csv", [[{**BASE, **caso}[c] for c in ambiente.cabecalho] for caso in casos])
+    ambiente.executar(abas=("Bronze", "Silver"), RejectLimit="1")
+    return tuple({r._linha_origem: r for r in ambiente.ler(f"silver/{t}").collect()} for t in ("vendas", "vendas_rejeitadas"))
 
-    return _tratar
 
-
-def test_linha_valida_sai_limpa_e_sem_marcas(tratar):
-    linha = tratar({})[0]
+def test_linha_valida_sai_limpa(silver):
+    linha = silver[0][2]
     assert (linha.produto, linha.quantidade, linha.valor_total) == ("Produto 1", 888, Decimal("17760.00"))
-    assert linha.motivos_rejeicao == [] and linha.alertas == []
+    assert (linha.trimestre, linha.nome_mes, linha.cliente_cadastrado, linha.alertas) == (1, "Janeiro", True, [])
 
 
-def test_quantidade_recupera_o_separador_de_milhar(tratar):
-    casos = [("2.47", "49.400,00", 2470), ("1.513", "30.260,00", 1513), ("3.2", "64.000,00", 3200),
-             ("888.0", "17.760,00", 888), ("2.0", "40,00", 2), ("2.0", "40.000,00", 2000)]
-    linhas = tratar(*[{"quantidade": q, "valor_total": f" R$ {v} "} for q, v, _ in casos])
-    assert [linha.quantidade for linha in linhas] == [esperado for *_, esperado in casos]
+def test_quantidade_arredondada_vira_alerta(silver):
+    linha = silver[0][3]
+    assert (linha.quantidade, linha.quantidade_calculada, linha.alertas) == (1619, Decimal("1618.5000"), ["A01"])
 
 
-def test_quantidade_arredondada_vira_alerta(tratar):
-    linha = tratar({"quantidade": "1.619", "valor_total": " R$ 32.370,00 "})[0]
-    assert (linha.quantidade, linha.quantidade_calculada) == (1619, Decimal("1618.5000"))
-    assert linha.motivos_rejeicao == [] and linha.alertas == ["A01"]
+def test_alertas_de_cadastro_e_calendario(silver):
+    assert silver[0][4].alertas == ["A02", "A03"] and silver[0][5].alertas == ["A04"]
 
 
-@pytest.mark.parametrize("alteracao, motivo", [
-    ({"produto": "  "}, "R01"), ({"pais": None}, "R02"), ({"tipo_cliente": ""}, "R03"),
-    ({"data_venda": "31/02/2019"}, "R04"), ({"data_venda": "2019-01-01"}, "R04"),
-    ({"preco_unitario": "grátis"}, "R05"), ({"valor_total": "R$ -5,00"}, "R06"),
-    ({"quantidade": "500.0"}, "R07"), ({"quantidade": "abc"}, "R07"),
-])
-def test_linha_invalida_e_rejeitada_com_motivo(tratar, alteracao, motivo):
-    linha = tratar(alteracao)[0]
-    assert motivo in linha.motivos_rejeicao and linha.id_venda is None
+def test_mesma_venda_em_dois_produtos_e_mantida_com_alerta(silver):
+    assert silver[0][6].alertas == silver[0][7].alertas == ["A05"]
 
 
-def test_alertas_de_cadastro_e_calendario(tratar):
-    fora, mes_errado = tratar({"pais": "Peru", "produto": "Produto 9"}, {"mes": " Abil "})
-    assert fora.motivos_rejeicao == [] and fora.alertas == ["A02", "A03"]
-    assert mes_errado.alertas == ["A04"]
+def test_linhas_identicas_no_mesmo_arquivo_sao_vendas_distintas(silver):
+    primeira, segunda = silver[0][8], silver[0][9]
+    assert primeira.id_venda != segunda.id_venda and segunda.alertas == ["A06"]
 
 
-def test_mesma_venda_em_dois_produtos_e_mantida_com_alerta(tratar):
-    linhas = tratar({}, {"produto": "Produto 2"})
-    assert all(linha.motivos_rejeicao == [] and linha.alertas == ["A05"] for linha in linhas)
+@pytest.mark.parametrize("posicao", range(len(QUANTIDADES)), ids=lambda n: "=".join(map(str, QUANTIDADES[n])))
+def test_quantidade_recupera_o_separador_de_milhar(silver, posicao):
+    assert silver[0][10 + posicao].quantidade == QUANTIDADES[posicao][2]
 
 
-def test_linhas_identicas_no_mesmo_arquivo_sao_vendas_distintas(tratar):
-    primeira, segunda = tratar({}, {})
-    assert primeira.id_venda != segunda.id_venda
-    assert segunda.motivos_rejeicao == [] and segunda.alertas == ["A06"]
-
-
-def test_mesma_linha_em_outro_arquivo_e_reenvio(tratar):
-    original, reenvio = tratar({}, {"_arquivo": "2/vendas.csv", "valor_total": "R$ 17.760,00"})
-    assert original.motivos_rejeicao == [] and reenvio.motivos_rejeicao == ["R08"]
-    assert original.id_venda == reenvio.id_venda
+@pytest.mark.parametrize("posicao", range(len(REJEITADAS)), ids=lambda n: f"{REJEITADAS[n][1]}-{n}")
+def test_linha_invalida_e_rejeitada_com_motivo(silver, posicao):
+    numero = 10 + len(QUANTIDADES) + posicao
+    assert numero not in silver[0]
+    assert silver[1][numero].motivos_rejeicao == [REJEITADAS[posicao][1]] and silver[1][numero].id_venda is None

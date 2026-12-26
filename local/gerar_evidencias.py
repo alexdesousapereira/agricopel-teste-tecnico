@@ -4,7 +4,6 @@ from pathlib import Path
 from pyspark.sql import DataFrame
 
 from sessao_local import criar_spark
-from vendas_lakehouse.config import Lake
 
 DESTINO = Path(__file__).resolve().parents[1] / "evidencias"
 
@@ -17,14 +16,13 @@ def _tabela(df: DataFrame) -> str:
 
 def main() -> None:
     spark = criar_spark("evidencias")
-    lake = Lake("/lake/{camada}")
 
     def delta(camada: str, tabela: str) -> DataFrame:
-        return spark.read.format("delta").load(lake.caminho(camada, tabela))
+        return spark.read.format("delta").load(f"/lake/{camada}/{tabela}")
 
     execucoes = delta("controle", "execucoes").orderBy("registrado_em")
     validacoes = delta("controle", "validacoes")
-    bronze = {e: spark.read.parquet(lake.caminho("bronze", e)).count() for e in ("clientes", "produtos", "vendas")}
+    bronze = {e: spark.read.parquet(f"/lake/bronze/{e}").count() for e in ("clientes", "produtos", "vendas")}
     ordem = execucoes.groupBy("id_execucao").agg({"registrado_em": "min"}).orderBy("min(registrado_em)").collect()
 
     texto = ["# Evidências de execução\n",
@@ -34,10 +32,10 @@ def main() -> None:
              *[f"| {e} | {n} |" for e, n in bronze.items()], ""]
     for numero, linha in enumerate(ordem, 1):
         do_id = execucoes.where(execucoes.id_execucao == linha.id_execucao)
-        modo = do_id.first().modo
+        modo = "completa" if do_id.where("carga = 'incremental'").isEmpty() else "incremental"
         texto += [f"## Execução {numero} ({modo})\n", f"`{linha.id_execucao}`\n",
                   "Na gold, `linhas_gravadas` conta só as inseridas ou alteradas.\n",
-                  _tabela(do_id.drop("id_execucao", "modo", "registrado_em"))]
+                  _tabela(do_id.drop("id_execucao", "processado_ate", "registrado_em"))]
         testes = validacoes.where(validacoes.id_execucao == linha.id_execucao)
         texto += ["**Validação da gold**\n", _tabela(testes.select("teste", "esperado", "obtido", "aprovado"))]
     (DESTINO / "contagens.md").write_text("\n".join(texto), encoding="utf-8")

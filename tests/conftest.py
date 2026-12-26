@@ -1,14 +1,13 @@
-"""Recursos comuns dos testes. As linhas usam o formato e os valores dos arquivos do case."""
+"""Recursos comuns dos testes. Os testes executam os próprios notebooks, com os parâmetros da planilha."""
 import csv
+import json
 import shutil
 from pathlib import Path
 
 import pytest
 
 from sessao_local import criar_spark
-from simular_datafactory import carregar_landing, ler_orquestrador
-from vendas_lakehouse import bronze, gold, silver
-from vendas_lakehouse.config import Lake
+from simular_datafactory import carregar_landing, ler_orquestrador, parametros_do_notebook
 
 RAIZ = Path(__file__).resolve().parents[1]
 ORQUESTRADOR = RAIZ / "orquestrador" / "Orquestrador.xlsx"
@@ -17,8 +16,27 @@ ORQUESTRADOR = RAIZ / "orquestrador" / "Orquestrador.xlsx"
 @pytest.fixture(scope="session")
 def spark():
     sessao = criar_spark("testes")
+    # Com tabelas tão pequenas, compilar cada consulta demora mais que executá-la
+    sessao.conf.set("spark.sql.codegen.wholeStage", "false")
+    sessao.conf.set("spark.sql.codegen.factoryMode", "NO_CODEGEN")
     yield sessao
     sessao.stop()
+
+
+class _Widgets:
+    def __init__(self, parametros: dict[str, str]) -> None:
+        self._valores = parametros
+
+    def text(self, nome: str, padrao: str = "") -> None:
+        self._valores = {nome: padrao, **self._valores}
+
+    def get(self, nome: str) -> str:
+        return self._valores[nome]
+
+
+class _DbUtils:
+    def __init__(self, parametros: dict[str, str]) -> None:
+        self.widgets = _Widgets(parametros)
 
 
 class Ambiente:
@@ -27,40 +45,43 @@ class Ambiente:
     def __init__(self, spark, pasta: Path) -> None:
         self.spark, self.origem, self.raiz = spark, pasta / "entrada", pasta / "lake"
         self.origem.mkdir()
-        self.lake = Lake(f"{self.raiz}/{{camada}}")
         self.numero = 0
         with open(RAIZ / "dados" / "vendas.csv", encoding="utf-8", newline="") as arquivo:
             self.cabecalho, *self.linhas = list(csv.reader(arquivo))
         for nome in ("clientes.json", "produtos.csv"):
             shutil.copy(RAIZ / "dados" / nome, self.origem)
 
-    def entregar(self, nome: str, linhas: list[list[str]]) -> None:
+    def entregar(self, nome: str, linhas: list[list[str]], cabecalho: list[str] | None = None) -> None:
         with open(self.origem / nome, "w", encoding="utf-8", newline="") as arquivo:
-            csv.writer(arquivo).writerows([self.cabecalho, *linhas])
+            csv.writer(arquivo).writerows([cabecalho or self.cabecalho, *linhas])
 
-    def ingerir(self) -> str:
+    def rodar_notebook(self, nome: str, parametros: dict[str, str]) -> dict:
+        """Executa as células de código em ordem e devolve as variáveis do notebook."""
+        texto = (RAIZ / "databricks" / "notebooks" / f"{nome}.ipynb").read_text(encoding="utf-8")
+        parametros = {"base_path": f"{self.raiz}/{{camada}}", **parametros}
+        variaveis = {"spark": self.spark, "dbutils": _DbUtils(parametros), "display": lambda df: None}
+        for celula in json.loads(texto)["cells"]:
+            if celula["cell_type"] == "code":
+                exec(compile("".join(celula["source"]), f"{nome} [{celula['id']}]", "exec"), variaveis)
+        return variaveis
+
+    def executar(self, modo: str = "incremental", abas=("Bronze", "Silver", "Gold"), **trocas: str) -> dict[str, dict]:
+        """Roda o pipeline na ordem da planilha. Devolve as variáveis de cada notebook, por tabela de destino."""
         self.numero += 1
         carregar_landing(self.origem, self.raiz, ORQUESTRADOR, f"2026010100000{self.numero}")
-        for item in ler_orquestrador(ORQUESTRADOR, "Bronze"):
-            bronze.carregar(self.spark, self.lake, item["TargetTable"], item["SourceFormat"], f"exec-{self.numero}", "incremental")
         for arquivo in self.origem.iterdir():  # o Data Factory esvazia a entrada depois da cópia
             arquivo.unlink()
-        return f"exec-{self.numero}"
+        resultado = {}
+        for aba in abas:
+            for item in ler_orquestrador(ORQUESTRADOR, aba):
+                parametros = parametros_do_notebook(aba, {**item, **trocas}, f"exec-{self.numero}", modo)
+                notebook = item["Notebook"].rsplit("/", 1)[1]
+                resultado[f"{item['TargetStorage']}.{item['TargetTable']}"] = self.rodar_notebook(notebook, parametros)
+        return resultado
 
-    def executar(self, modo: str = "incremental", limite: float = 1.0) -> tuple[dict, dict]:
-        execucao = self.ingerir()
-        for entidade in ("clientes", "produtos"):
-            silver.carregar_cadastro(self.spark, self.lake, entidade, execucao, modo)
-        resumo = silver.carregar_vendas(self.spark, self.lake, execucao, modo, limite)
-        for carregar in (gold.carregar_dim_cliente, gold.carregar_dim_produto, gold.carregar_dim_calendario):
-            carregar(self.spark, self.lake, execucao, modo)
-        metricas = gold.carregar_fato(self.spark, self.lake, execucao, modo)
-        gold.carregar_rel_pais_produto(self.spark, self.lake, execucao, modo)
-        gold.carregar_rel_tipo_cliente(self.spark, self.lake, execucao, modo)
-        return resumo, metricas
-
-    def fato(self):
-        return self.spark.read.format("delta").load(self.lake.caminho("gold", "fato_vendas"))
+    def ler(self, tabela: str):
+        formato = "delta" if tabela.startswith(("gold", "controle")) else "parquet"
+        return self.spark.read.format(formato).load(f"{self.raiz}/{tabela}")
 
 
 @pytest.fixture
