@@ -1,7 +1,7 @@
 {
   "name": "pl_landing",
   "properties": {
-    "description": "Move os arquivos de cada entidade da entrada para landing/<entidade>/<lote>/, sem alterá-los.",
+    "description": "Move os arquivos de cada entidade de landing/entrada/ para landing/<entidade>/<lote>/, sem alterá-los.",
     "activities": [
       {
         "name": "Orquestrador",

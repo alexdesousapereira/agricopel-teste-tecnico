@@ -26,4 +26,4 @@ continua na landing.
 - A linha é calculada pela posição no arquivo, e funciona mesmo quando o Spark divide um arquivo grande.
 - Um CSV com cabeçalho diferente dos demais interrompe a carga, em vez de trocar valores de coluna.
 - O Databricks passa a ler a landing e a escrever na bronze. O Data Factory perde o acesso à bronze.
-- A bronze passa a ser incremental: cada lote da landing é uma partição, e só os lotes novos são gravados.
+- A carga da bronze é completa, a partir da landing ([ADR 0009](0009-incremental-pela-data-da-venda.md)).

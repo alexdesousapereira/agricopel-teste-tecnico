@@ -11,7 +11,7 @@ Cada afirmação é marcada como **FATO** (comprovado pelos dados), **PREMISSA**
 | 3 | A origem tem um número de pedido ou nota? | Sem ele, uma correção parece uma venda nova | Identificador criado pelo conteúdo |
 | 4 | Como chegam cancelamentos, devoluções e correções? | Valores negativos hoje são rejeitados | Não existem no fluxo |
 | 5 | Os valores dos cinco países já estão em reais? | Somar moedas diferentes invalidaria o total | Sim, pois o texto traz `R$` |
-| 6 | Cada arquivo de vendas traz só o período novo ou o histórico todo? | Define a carga incremental | Os dois casos funcionam |
+| 6 | Cada arquivo de vendas traz só o período novo ou o histórico todo? | Define a carga incremental | Os dois casos funcionam, com até 3 dias de atraso |
 | 7 | Com que frequência os arquivos chegam e até que horas o número é necessário? | Define o agendamento e o custo | Diária, às 5h |
 | 8 | Quem pode ver cada camada? | Define os grupos de acesso | Consumo só vê a gold |
 | 9 | Por quanto tempo guardar os arquivos originais? | Custo e auditoria | Sem exclusão automática |
@@ -39,16 +39,16 @@ O case pede três camadas. **A landing foi acrescentada** para guardar o arquivo
 
 | Camada | Formato | Escrita | Quem lê |
 |---|---|---|---|
-| Landing | Original | Só acrescenta: uma pasta por carga, com data e hora | Pipeline |
-| Bronze | Parquet | Acrescenta os lotes novos, um por partição | Engenharia |
-| Silver | Parquet | Refaz os meses com arquivos novos | Engenharia |
-| Gold | Delta | `MERGE` na fato e nas dimensões | Analistas e Power BI |
+| Landing | Original | Arquivos chegam em `entrada/` e vão para uma pasta por carga, com data e hora | Pipeline |
+| Bronze | Parquet | Regravada a partir da landing | Engenharia |
+| Silver | Delta | `MERGE` em vendas; cadastros regravados | Engenharia |
+| Gold | Delta | `MERGE` na fato; dimensões e relatórios regravados | Analistas e Power BI |
 
 ## 4. Camada bronze
 
 - Todas as colunas ficam como texto. Se o Spark interpretasse `2.47` como número, a informação para corrigir a quantidade se perderia.
 - Colunas acrescentadas: `_arquivo_origem` (carga e nome do arquivo), `_linha_origem` e `_dt_ingestao`.
-- Só os lotes novos são lidos. Cada lote é uma partição (`_lote`), então repetir a carga regrava a mesma partição, sem duplicar.
+- A carga é completa: a bronze é a cópia da landing em Parquet, então repetir não duplica.
 - Um único notebook, `001 Bronze`, atende as três tabelas: não há regra de negócio, só a conversão. A atividade Copy não numera as linhas, e o case exige
   rastrear até a linha ([ADR 0007](arquitetura/adr/0007-notebook-na-bronze.md)).
 - Um CSV com cabeçalho diferente dos demais interrompe a carga, em vez de trocar valores de coluna.
@@ -73,6 +73,7 @@ erDiagram
     dim_calendario ||--o{ fato_vendas : sk_data
     fato_vendas {
         string id_venda PK
+        date data_venda
         int sk_data FK
         bigint sk_cliente FK
         bigint sk_produto FK
@@ -101,7 +102,7 @@ do total que depende da pergunta 1.
 | Produto 6 | 4.123.204,50 | 4.164.683,50 | 3.303.196,00 | 3.127.531,50 | 4.318.664,00 | 19.037.279,50 |
 | **Total** | 24.921.467,50 | 26.932.163,50 | 22.726.935,00 | 27.269.358,00 | 26.081.674,50 | 127.931.598,50 |
 
-O detalhe com quantidades está em [rel_vendas_pais_produto.csv](../evidencias/rel_vendas_pais_produto.csv).
+O detalhe com quantidades está na tabela `gold.rel_vendas_pais_produto`.
 
 ### Questão 02: desempenho por tipo de cliente
 
@@ -130,7 +131,7 @@ O detalhe com quantidades está em [rel_vendas_pais_produto.csv](../evidencias/r
 | A05 | Mesma venda em outro produto | Alerta | 280 |
 | A06 | Linha idêntica no mesmo arquivo | Alerta | 0 |
 
-Há duas travas. A silver para se `bronze ≠ aceitas + rejeitadas` ou se a rejeição passar de 5%. Depois da carga, 11 testes comparam a gold com a silver e com
+Há duas travas. A silver para, sem gravar nada, se alguma linha lida se perder ou se a rejeição passar de 5%. Depois da carga, 11 testes comparam a gold com a silver e com
 a bronze. O resultado fica em `controle.validacoes`.
 
 ## 8. Incremental e reprocessamento
@@ -139,21 +140,24 @@ a bronze. O resultado fica em `controle.validacoes`.
 |---|---|
 | O mesmo arquivo é reenviado, com qualquer nome | As vendas são reconhecidas e vão para `vendas_rejeitadas` com R08. A fato não muda |
 | Um arquivo novo repete parte das vendas | Só as repetidas vão para `vendas_rejeitadas` com R08 |
-| Chega uma venda atrasada | O mês dela é refeito |
-| A execução falha no meio | O arquivo continua pendente e entra na próxima |
-| Uma regra muda | `p_modo = completa` refaz tudo a partir da landing |
-| O cadastro ganha um cliente ou preço | Todos os meses são refeitos, para atualizar os alertas |
+| Chega uma venda com até 3 dias de atraso | Entra normalmente |
+| Chega uma venda com atraso maior | Não entra. O notebook 011 a encontra e falha, para ela não se perder em silêncio. `p_modo = completa` a recupera |
+| A execução falha no meio | A próxima lê a mesma janela de novo, e o `MERGE` não duplica |
+| Uma regra muda, ou o cadastro ganha uma linha | `p_modo = completa` refaz tudo, inclusive os alertas das vendas antigas |
 
-Cada notebook filtra o que chegou depois da sua última carga, registrada em `controle.execucoes`. O filtro usa a data de ingestão. Usar a maior data da
-venda, como é comum, perderia vendas atrasadas ([ADR 0008](arquitetura/adr/0008-incremental-pela-data-de-ingestao.md)).
+A silver e a fato leem a maior `data_venda` já gravada no destino e voltam 3 dias (`FilterDays`). O que vem depois dessa data é gravado com `MERGE` pelo
+`id_venda`: a venda que já existe é atualizada, e a nova é inserida ([ADR 0009](arquitetura/adr/0009-incremental-pela-data-da-venda.md)).
 
 | Tabela | Carga | Como grava |
 |---|---|---|
-| Bronze | Incremental | Partição do lote |
-| `silver.clientes` e `silver.produtos` | Completa | Sobrescreve: são dezenas de linhas |
-| `silver.vendas` | Incremental | Partições dos meses com vendas novas |
-| Dimensões e fato | Incremental | `MERGE` pela chave |
+| Bronze | Completa | Regrava a partir da landing |
+| `silver.clientes` e `silver.produtos` | Completa | Regrava: são dezenas de linhas |
+| `silver.vendas` | Incremental | `MERGE` pelo `id_venda` |
+| Dimensões | Completa | Regrava. A chave é um hash e não muda |
+| `gold.fato_vendas` | Incremental | `MERGE` pelo `id_venda` |
 | Relatórios | Completa | Recalcula a partir da fato |
+
+**FATO:** nos arquivos do case, toda venda é do dia 1º do mês. Na prática, a janela de 3 dias relê só o último mês carregado.
 
 **Limitação conhecida:** sem número de pedido na origem, uma venda corrigida entra como nova e a antiga permanece. A solução depende da pergunta 3.
 
@@ -177,18 +181,18 @@ flowchart LR
 - Os quatro pipelines de camada têm a mesma forma: `Orquestrador` (Lookup), `Somente ativos` (Filter) e `Iterador` (ForEach).
 - Uma falha impede a camada seguinte, e a gold continua com os últimos dados válidos.
 - `pl_master` tem concorrência 1, para duas execuções não alterarem as mesmas tabelas.
-- `controle.execucoes` guarda as contagens de cada etapa. Os alertas estão em [implantacao.md](implantacao.md#5-alertas-no-azure-monitor).
+- Cada notebook mostra as contagens na própria saída, e `controle.validacoes` guarda os testes. Os alertas estão em [implantacao.md](implantacao.md#5-alertas-no-azure-monitor).
 
 ## 11. Performance e custo
 
 | Decisão | Motivo |
 |---|---|
 | Fato sem partição | São 700 linhas. Particionar por mês criaria 16 arquivos minúsculos; a referência é cerca de 1 GB por partição |
-| Silver particionada por ano e mês | Parquet não tem `MERGE`: a partição é a unidade que pode ser refeita com segurança |
+| Incremental só em vendas | É a única tabela que cresce. Nas demais, regravar dezenas de linhas é mais simples |
 | Broadcast nas dimensões | Evita embaralhar a fato |
 | Seleção das colunas usadas | Menos leitura em arquivos colunares |
 | Cache só no DataFrame lido três vezes | Cache sem reuso só ocupa memória |
-| Cluster de um nó por notebook, a partir de um pool | O volume não justifica mais nós, e o pool reduz a espera ao iniciar cada um |
+| Um cluster de um nó, compartilhado e com desligamento em 15 minutos | O volume não justifica mais nós, e os notebooks não esperam um cluster novo a cada etapa |
 | `OPTIMIZE` e `VACUUM` semanais, em um job à parte, com 30 dias de histórico | Junta arquivos pequenos e mantém a auditoria |
 
 **FATO:** com 700 linhas, o Databricks é maior que o necessário. A escolha se justifica pela tecnologia de referência do case e pela recorrência esperada.
@@ -197,7 +201,7 @@ O custo não foi medido, pois não houve execução na Azure.
 ## 12. Recomendações de evolução
 
 1. **RECOMENDAÇÃO:** resolver as perguntas 1 e 3 antes de usar os números em decisões.
-2. Passar a silver para Delta. O Parquet atende hoje, mas a sobrescrita não é atômica: uma leitura durante a carga pode ver dados incompletos.
+2. Confirmar com o solicitante o maior atraso possível de uma venda e ajustar `FilterDays` na planilha.
 3. Juntar os notebooks em um único job do Databricks, acionado pelo Data Factory (questão 04).
 4. Mover o orquestrador da planilha para uma tabela. Um erro de digitação no Excel hoje só aparece na execução.
 5. Publicar por CI/CD, com ambientes separados de desenvolvimento e produção.
@@ -207,8 +211,8 @@ O custo não foi medido, pois não houve execução na Azure.
 
 Nesta ordem:
 
-1. **Silver em Parquet.** É o primeiro limite: cada arquivo novo refaz meses inteiros. Com Delta, um `MERGE` alteraria só as linhas novas.
-2. **Leitura da bronze pela silver.** Para refazer um mês, a silver lê toda a bronze, que está organizada por lote. Com a silver em Delta, bastaria ler os lotes novos.
+1. **Bronze completa.** É o primeiro limite: toda carga lê a landing inteira. Passaria a ler só as pastas novas, com o *Auto Loader* do Databricks.
+2. **Leitura da bronze pela silver.** A data da venda é texto na bronze, então o filtro lê a tabela toda. Com a bronze incremental, bastaria ler os lotes novos.
 3. **Arquivos muito grandes.** A numeração das linhas ordena cada arquivo em uma única tarefa. Dividir o arquivo na origem resolveria.
 4. **Fato.** Com muitos GB, usar *liquid clustering* por data, em vez de partições fixas.
 5. **Relatórios.** Atualizar só os grupos alterados, em vez de recalcular tudo.
@@ -222,14 +226,14 @@ O modelo da gold, as regras de qualidade e o identificador da venda não mudaria
 
 | Critério | Data Factory | Jobs do Databricks | Modelo recomendado |
 |---|---|---|---|
-| Custo | Cobra por atividade. Cada notebook pode iniciar um cluster | Tarefas do mesmo job dividem o cluster | Um cluster por execução |
+| Custo | Cobra por atividade. O cluster interativo tem preço maior por hora que o de job | Tarefas do mesmo job dividem o cluster | Um cluster por execução |
 | Operação | Bom para mover arquivos entre sistemas. Pouco detalhe do que falhou no notebook | Repete só a tarefa que falhou | Ingestão no Data Factory e tratamento no Databricks |
 | Governança | Identidade gerenciada e monitoramento da Azure | Linhagem no Unity Catalog | Uma entrada única, com linhagem na silver e na gold |
 
 Se o Databricks for o único destino e as fontes continuarem sendo só arquivos no lake, a orquestração nativa sozinha é mais simples, e o Data Factory pode sair. Com fontes
 variadas, como bancos locais e SaaS, ele se paga pelos conectores.
 
-A versão entregue aciona um notebook por tabela, na ordem da planilha. É fácil de ler e de reprocessar, mas são 10 notebooks, e cada um pode iniciar um cluster. O job único é o próximo passo.
+A versão entregue aciona um notebook por tabela, na ordem da planilha. É fácil de ler e de reprocessar, mas são 13 execuções de notebook, uma por linha da planilha. O job único é o próximo passo.
 
 ## Riscos
 
@@ -238,4 +242,6 @@ A versão entregue aciona um notebook por tabela, na ordem da planilha. É fáci
 | Vendas em análise serem duplicidade | Total 17,9% maior que o real | `valor_em_analise` nos relatórios e pergunta 1 |
 | Correção de venda sem identificador | Valor contado duas vezes | Pergunta 3 |
 | Definições do Data Factory não executadas na Azure | Ajustes na implantação | Roteiro com validações em [implantacao.md](implantacao.md) |
-| Planilha editada com erro | Etapa não roda ou falha | Teste automático e versionamento no Git |
+| Planilha editada com erro | Etapa não roda ou falha | Planilha gerada por script e versionada no Git |
+| Venda com mais de 3 dias de atraso | Fica fora da carga incremental | O notebook 011 encontra a venda e falha. `p_modo = completa` a recupera |
+| Venda com data futura errada | A janela avança e as vendas seguintes ficam de fora | O mesmo teste do 011 |

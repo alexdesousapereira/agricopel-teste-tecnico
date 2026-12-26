@@ -20,9 +20,9 @@ Extraídos de `requisitos/Case_Eng_Dados_Senior_Candidato.pptx` e de `requisitos
 | E01 | Pipeline do ADF em JSON | `datafactory/` |
 | E02 | Código das camadas | `databricks/` |
 | E03 | Documentação técnica | `docs/` |
-| E04 | Evidências de execução | `evidencias/` |
+| E04 | Evidências de execução | Prints e contagens da execução na Azure, pendente |
 | E05 | Apresentação executiva de 15 a 20 minutos | `apresentacao/` |
-| P01 | Quatro camadas: landing original, bronze e silver em Parquet, gold em Delta | Arquitetura |
+| P01 | Quatro camadas: landing original, bronze em Parquet, silver e gold em Delta (a silver mudou a pedido em 26/12/2026, para usar `MERGE`) | Arquitetura |
 | P02 | Landing no Data Factory; bronze, silver e gold no Databricks (a bronze mudou a pedido em 26/12/2026) | `datafactory/`, `databricks/` |
 | P03 | Orquestrador em Excel lido pelo Data Factory | `orquestrador/Orquestrador.xlsx` |
 | P04 | Diagrama no estilo do modelo fornecido | `docs/arquitetura/` |

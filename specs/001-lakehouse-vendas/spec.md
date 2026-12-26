@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Implementada localmente; publicação na Azure pendente
+**Status**: Implementada e testada fora da Azure; publicação na Azure pendente
 
 **Input**: `requisitos/Requisitos.txt` e `requisitos/Case_Eng_Dados_Senior_Candidato.pptx`
 
@@ -29,7 +29,7 @@ Como diretor estratégico, quero ver as vendas por país e produto e o desempenh
 
 ### User Story 2 - Receber arquivos de forma recorrente (Priority: P1)
 
-Como operador, quero que arquivos novos, reenviados ou atrasados sejam tratados sem intervenção, para o total não duplicar nem perder vendas (O01, O02).
+Como operador, quero que arquivos novos, reenviados ou atrasados sejam tratados sem intervenção, para o total não duplicar nem perder vendas sem aviso (O01, O02).
 
 **Why this priority**: a solução vai rodar em produção.
 
@@ -39,8 +39,8 @@ Como operador, quero que arquivos novos, reenviados ou atrasados sejam tratados 
 
 1. **Dado** um arquivo já carregado, **Quando** ele chega com outro nome, **Então** nada muda na gold.
 2. **Dado** um arquivo que repete 10 vendas, **Quando** ele é carregado, **Então** o total não muda e as 10 ficam registradas como repetidas.
-3. **Dado** vendas de 2018 que chegam depois das de 2019, **Quando** são carregadas, **Então** entram nos meses de 2018.
-4. **Dado** uma falha no meio da carga, **Quando** a próxima execução começa, **Então** o arquivo pendente é processado.
+3. **Dado** uma venda com até 3 dias de atraso, **Quando** é carregada, **Então** entra na data dela. Com atraso maior, a carga falha com aviso, e a carga completa a recupera.
+4. **Dado** uma falha no meio da carga, **Quando** a próxima execução começa, **Então** a mesma janela é lida de novo, sem duplicar.
 
 ---
 
@@ -103,8 +103,8 @@ Como responsável pelos dados, quero que cada grupo veja só as camadas de que p
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: 100% das linhas da bronze estão na silver ou nas rejeitadas.
-- **SC-002**: a segunda carga do mesmo arquivo altera 0 linhas da fato.
+- **SC-001**: 100% das vendas da bronze estão na silver ou nas rejeitadas, ou a carga falha com aviso.
+- **SC-002**: a segunda carga do mesmo arquivo não muda a quantidade nem o total da fato.
 - **SC-003**: 100% das vendas da gold têm arquivo e linha existentes na bronze.
 - **SC-004**: os relatórios somam o mesmo valor da fato, com diferença zero.
 

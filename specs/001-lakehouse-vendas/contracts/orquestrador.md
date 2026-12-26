@@ -1,6 +1,6 @@
 # Contrato: Orquestrador.xlsx
 
-Lido do container `config` pela atividade `Orquestrador` de cada pipeline. A primeira linha tem os nomes das colunas. Só linhas com `Flag = 1` são processadas.
+Lido de `controle/config` pela atividade `Orquestrador` de cada pipeline. A primeira linha tem os nomes das colunas. Só linhas com `Flag = 1` são processadas.
 
 | Aba | Pipeline | Uso das colunas |
 |---|---|---|
@@ -11,11 +11,11 @@ Lido do container `config` pela atividade `Orquestrador` de cada pipeline. A pri
 
 | Parâmetro | Significado |
 |---|---|
-| `SourceLoad` | `incremental` lê só o que chegou depois da última carga; `full` lê tudo. Com `p_modo = completa`, o pipeline envia `full` para todas |
-| `SourceFilter` | Coluna de data comparada com a última carga |
+| `SourceLoad` | `incremental` lê só as vendas recentes; `full` lê tudo. Com `p_modo = completa`, o pipeline envia `full` para todas |
+| `SourceFilter` | Coluna de data usada na carga incremental |
+| `FilterDays` | Dias que a carga incremental volta, a partir da maior data já gravada no destino |
 | `SourceTables`, `TargetKey`, `PartitionBy` | Listas separadas por `\|` |
-| `TargetMode` | `overwrite` ou `append`. Com partição e carga incremental, troca só as partições lidas. `merge` é informativo |
+| `TargetMode` | `overwrite` troca a tabela, `append` acrescenta e `merge` atualiza as linhas existentes e insere as novas |
 | `RejectLimit` | Fração máxima de vendas rejeitadas |
 
-Nenhuma célula fica vazia: `-` significa que a coluna não se aplica. Além da planilha, os notebooks recebem `id_execucao` e têm `base_path` com valor padrão.
-Um teste confere se todo parâmetro declarado é enviado e se os padrões dos notebooks são iguais aos da planilha.
+Nenhuma célula fica vazia: `-` significa que a coluna não se aplica. Além da planilha, o notebook `011` recebe `id_execucao`, e todos têm `base_path` com valor padrão.

@@ -41,4 +41,5 @@
 - [X] T018 Simplificar: cinco pipelines e um notebook por tabela
 - [X] T019 Trocar os data flows da bronze por um notebook, com testes em `tests/test_bronze.py`
 - [X] T020 Reescrever os notebooks em código direto, com os parâmetros do orquestrador
+- [X] T021 Incremental de vendas pela data da venda, com `MERGE` na silver e na fato
 - [ ] T017 Publicar e executar o Data Factory na Azure, seguindo `docs/implantacao.md`

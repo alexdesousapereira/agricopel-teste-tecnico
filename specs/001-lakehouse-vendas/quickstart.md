@@ -1,6 +1,6 @@
 # Quickstart
 
-1. Execute os comandos de [Como executar localmente](../../README.md#como-executar-localmente).
-2. Confira `evidencias/contagens.md`: 700 vendas, R$ 127.931.598,50 e todos os testes aprovados.
-3. Na segunda execução, que reenvia os mesmos arquivos, a fato deve ter 0 linhas gravadas.
-4. Na Azure, siga [implantacao.md](../../docs/implantacao.md).
+1. Siga [implantacao.md](../../docs/implantacao.md) para criar os recursos e as permissões.
+2. Coloque os arquivos em `landing/entrada/<entidade>` e execute `pl_master`.
+3. Confira a fato: 700 vendas e R$ 127.931.598,50.
+4. Envie os mesmos arquivos de novo: os números não podem mudar.

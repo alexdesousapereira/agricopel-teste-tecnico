@@ -23,38 +23,37 @@ def _tabela(colunas: str, linhas: list[tuple]) -> tuple[list[str], list[tuple]]:
 ABAS = {
     "Landing": (
         ["SourceStorage", "SourceFolder", "TargetStorage", "TargetFolder", "TargetFormat", "Flag"],
-        [("entrada", e, "landing", e, f, 1) for e, f in ENTIDADES],
+        [("landing", f"entrada/{e}", "landing", e, f, 1) for e, f in ENTIDADES],
     ),
     "Bronze": _tabela(
-        "SourceStorage SourceFolder SourceFormat SourceLoad SourceFilter "
-        "TargetStorage TargetTable TargetFormat TargetMode PartitionBy",
-        [("landing", e, f, "incremental", "_dt_ingestao", "bronze", e, "parquet", "overwrite", "_lote", "001 Bronze")
+        "SourceStorage SourceFolder SourceFormat TargetStorage TargetTable TargetFormat TargetMode",
+        [("landing", e, f, "bronze", e, "parquet", "overwrite", "001 Bronze")
          for e, f in ENTIDADES]),
     "Silver": _tabela(
-        "SourceStorage SourceTables SourceLoad SourceFilter "
+        "SourceStorage SourceTables SourceLoad SourceFilter FilterDays "
         "TargetStorage TargetTable TargetFormat TargetMode TargetKey PartitionBy RejectLimit",
-        [("bronze", "clientes", "full", VAZIO, "silver", "clientes", "parquet", "overwrite", "tipo_cliente|pais",
+        [("bronze", "clientes", "full", VAZIO, VAZIO, "silver", "clientes", "delta", "overwrite", "tipo_cliente|pais",
           VAZIO, VAZIO, "002 Silver Clientes"),
-         ("bronze", "produtos", "full", VAZIO, "silver", "produtos", "parquet", "overwrite", "produto|preco_unitario",
+         ("bronze", "produtos", "full", VAZIO, VAZIO, "silver", "produtos", "delta", "overwrite", "produto|preco_unitario",
           VAZIO, VAZIO, "003 Silver Produtos"),
-         ("bronze", "vendas|clientes|produtos", "incremental", "_dt_ingestao", "silver", "vendas", "parquet",
-          "overwrite", "id_venda", "ano|mes", "0.05", "004 Silver Vendas")]),
+         ("bronze", "vendas|clientes|produtos", "incremental", "data_venda", 3, "silver", "vendas", "delta",
+          "merge", "id_venda", "ano|mes", "0.05", "004 Silver Vendas")]),
     "Gold": _tabela(
-        "SourceStorage SourceTables SourceLoad SourceFilter "
+        "SourceStorage SourceTables SourceLoad SourceFilter FilterDays "
         "TargetStorage TargetTable TargetFormat TargetMode TargetKey",
-        [("silver", "clientes|vendas", "incremental", "_dt_processamento", "gold", "dim_cliente", "delta", "merge",
+        [("silver", "clientes|vendas", "full", VAZIO, VAZIO, "gold", "dim_cliente", "delta", "overwrite",
           "sk_cliente", "005 Gold Dim Cliente"),
-         ("silver", "produtos|vendas", "incremental", "_dt_processamento", "gold", "dim_produto", "delta", "merge",
+         ("silver", "produtos|vendas", "full", VAZIO, VAZIO, "gold", "dim_produto", "delta", "overwrite",
           "sk_produto", "006 Gold Dim Produto"),
-         ("silver", "vendas", "incremental", "_dt_processamento", "gold", "dim_calendario", "delta", "merge",
+         ("silver", "vendas", "full", VAZIO, VAZIO, "gold", "dim_calendario", "delta", "overwrite",
           "sk_data", "007 Gold Dim Calendario"),
-         ("silver", "vendas", "incremental", "_dt_processamento", "gold", "fato_vendas", "delta", "merge",
+         ("silver", "vendas", "incremental", "data_venda", 3, "gold", "fato_vendas", "delta", "merge",
           "id_venda", "008 Gold Fato Vendas"),
-         ("gold", "fato_vendas|dim_cliente|dim_produto", "full", VAZIO, "gold", "rel_vendas_pais_produto", "delta",
+         ("gold", "fato_vendas|dim_cliente|dim_produto", "full", VAZIO, VAZIO, "gold", "rel_vendas_pais_produto", "delta",
           "overwrite", "pais|produto", "009 Gold Rel Pais Produto"),
-         ("gold", "fato_vendas|dim_cliente", "full", VAZIO, "gold", "rel_desempenho_tipo_cliente", "delta",
+         ("gold", "fato_vendas|dim_cliente", "full", VAZIO, VAZIO, "gold", "rel_desempenho_tipo_cliente", "delta",
           "overwrite", "tipo_cliente", "010 Gold Rel Tipo Cliente"),
-         ("gold", "todas", "full", VAZIO, "controle", "validacoes", "delta", "append", "id_execucao|teste",
+         ("gold", "todas", "full", VAZIO, VAZIO, "controle", "validacoes", "delta", "append", "id_execucao|teste",
           "011 Validacao Gold")]),
 }
 
@@ -62,19 +61,19 @@ DICIONARIO = [
     ("Aba", "Coluna", "Significado"),
     ("Todas", "Flag", "1 processa a linha e 0 a ignora, sem alterar o pipeline"),
     ("Todas", "SourceStorage / TargetStorage", "Container do ADLS Gen2"),
-    ("Landing e Bronze", "SourceFolder", "Pasta da entidade no container de origem"),
+    ("Landing e Bronze", "SourceFolder", "Pasta da entidade no container de origem. Os arquivos novos chegam em landing/entrada"),
     ("Bronze", "SourceFormat", "csv ou json"),
     ("Bronze, Silver e Gold", "Ordem", "Sequência de execução. Mantenha as linhas nesta ordem"),
-    ("Bronze, Silver e Gold", "SourceLoad",
-     "incremental lê só o que chegou depois da última carga; full lê tudo. Com p_modo = completa, todas viram full"),
-    ("Bronze, Silver e Gold", "SourceFilter", "Coluna de data comparada com a última carga, na carga incremental"),
+    ("Silver e Gold", "SourceLoad",
+     "incremental lê só as vendas recentes; full lê tudo. Com p_modo = completa, todas viram full"),
+    ("Silver e Gold", "SourceFilter", "Coluna de data usada na carga incremental"),
+    ("Silver e Gold", "FilterDays", "Dias que a carga incremental volta, a partir da maior data já gravada no destino"),
     ("Silver e Gold", "SourceTables", "Tabelas lidas, separadas por |"),
     ("Bronze, Silver e Gold", "TargetTable e TargetFormat", "Nome e formato da tabela gravada"),
     ("Bronze, Silver e Gold", "TargetMode",
-     "overwrite ou append. Nas tabelas com partição e carga incremental, overwrite troca só as partições lidas. "
-     "merge é informativo: a operação está no notebook"),
+     "overwrite troca a tabela, append acrescenta linhas e merge atualiza as existentes e insere as novas"),
     ("Silver e Gold", "TargetKey", "Chave da tabela, com as colunas separadas por |"),
-    ("Bronze e Silver", "PartitionBy", "Colunas de partição, separadas por |"),
+    ("Silver", "PartitionBy", "Colunas de partição, separadas por |"),
     ("Silver", "RejectLimit", "Fração máxima de vendas rejeitadas. Acima dela, a gold não é atualizada"),
     ("Bronze, Silver e Gold", "Notebook", "Caminho no Databricks. Único na bronze e um por tabela na silver e na gold"),
     ("Todas", "-", "Não se aplica a esta linha"),

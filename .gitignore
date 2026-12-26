@@ -16,3 +16,9 @@ desktop.ini
 
 # Material de apoio: enunciado do case e apostilas de terceiros, só na máquina local
 /requisitos/
+
+# Ambiente de teste, só na máquina local: o projeto roda na Azure
+/local/
+/tests/
+/docker-compose.yml
+/.dockerignore

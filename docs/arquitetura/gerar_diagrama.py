@@ -88,7 +88,7 @@ def montar() -> None:
     cilindro(706, y, "#ffb000", "#ffd166", "Bronze", "Parquet")
     linha(762, y + 55, 208, 0)
     icone(866, y + 20, 44, "databricks")
-    cilindro(1026, y, "#ced4da", "#f1f3f5", "Silver", "Parquet")
+    cilindro(1026, y, "#ced4da", "#f1f3f5", "Silver", "Delta")
     linha(1082, y + 55, 148, 0)
     icone(1156, y + 20, 44, "databricks")
     cilindro(1288, y, "#ffd43b", "#fff3bf", "Gold", "Delta")
@@ -103,7 +103,7 @@ def montar() -> None:
     texto(994, 552, "com o motivo", 13, CINZA, "left")
     cilindro(1196, 522, "#c5f6fa", "#e3fafc", "", "", 44, 48, 10)
     texto(1230, 526, "Controle", 17, alinhar="left")
-    texto(1230, 552, "arquivos, contagens\ne validações", 13, CINZA, "left")
+    texto(1230, 552, "planilha\ne validações", 13, CINZA, "left")
 
     # Consumo
     caixa(1530, 130, 220, 500, traco="dashed")

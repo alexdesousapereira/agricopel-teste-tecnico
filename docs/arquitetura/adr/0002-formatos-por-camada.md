@@ -1,6 +1,6 @@
 # ADR 0002: Parquet na silver e Delta na gold
 
-**Status:** aceita
+**Status:** substituída pela [ADR 0009](0009-incremental-pela-data-da-venda.md)
 
 ## Contexto
 

@@ -21,6 +21,6 @@ Usar a planilha, gerada por código e versionada no Git, com uma coluna `Flag` p
 ## Consequências
 
 - Um pipeline por camada, sem pipelines filhos, segue o modelo de referência do projeto Fabric.
-- Cada notebook pode iniciar um cluster. O pool reduz a espera, e um job único do Databricks a eliminaria.
+- Todos os notebooks usam o mesmo cluster interativo. Um job único do Databricks teria custo menor por hora.
 - As células têm valores, e não fórmulas, para a leitura não depender de cálculo do Excel.
 - Um teste confere se as colunas e os notebooks citados existem.

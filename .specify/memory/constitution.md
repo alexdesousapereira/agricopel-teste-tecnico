@@ -16,7 +16,8 @@ Toda linha da bronze MUST terminar na silver ou em `vendas_rejeitadas`, com o mo
 
 ### IV. Cargas são idempotentes
 
-Repetir uma carga MUST produzir o mesmo estado final. Vendas atrasadas e execuções interrompidas MUST ser recuperadas sem intervenção manual.
+Repetir uma carga MUST produzir o mesmo estado final. Execuções interrompidas MUST ser recuperadas sem intervenção manual. Vendas com atraso maior que a janela
+incremental MUST ser detectadas e recuperadas com a carga completa.
 
 ### V. Toda decisão é defensável
 
@@ -24,7 +25,7 @@ Decisões de arquitetura MUST ter um ADR com alternativas e consequências. Entr
 
 ### VI. Só é dito como executado o que foi executado
 
-A documentação MUST separar o que rodou localmente do que depende da Azure.
+A documentação MUST separar o que rodou fora da Azure do que depende da Azure.
 
 ## Padrões de engenharia
 
@@ -39,4 +40,4 @@ A documentação MUST separar o que rodou localmente do que depende da Azure.
 
 Esta constituição prevalece sobre outras práticas do projeto. Alterações MUST ser registradas em `docs/historico.md`.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-26
+**Version**: 3.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-26

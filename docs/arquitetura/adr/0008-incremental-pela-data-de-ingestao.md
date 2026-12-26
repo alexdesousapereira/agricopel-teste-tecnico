@@ -1,6 +1,6 @@
 # ADR 0008: Incremental pela data de ingestão, com parâmetros na planilha
 
-**Status:** aceita. Substitui a [ADR 0004](0004-incremental-por-arquivo.md)
+**Status:** substituída pela [ADR 0009](0009-incremental-pela-data-da-venda.md). Substituiu a [ADR 0004](0004-incremental-por-arquivo.md)
 
 ## Contexto
 

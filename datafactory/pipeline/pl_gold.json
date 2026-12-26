@@ -109,6 +109,10 @@
                     "value": "@item().SourceFilter",
                     "type": "Expression"
                   },
+                  "FilterDays": {
+                    "value": "@string(item().FilterDays)",
+                    "type": "Expression"
+                  },
                   "TargetStorage": {
                     "value": "@item().TargetStorage",
                     "type": "Expression"

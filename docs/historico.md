@@ -29,6 +29,15 @@
 - Bronze, `silver.vendas`, dimensões e fato são incrementais pela data de ingestão ([ADR 0008](arquitetura/adr/0008-incremental-pela-data-de-ingestao.md)). A tabela `controle.arquivos_processados` saiu.
 - Constituição alterada para a versão 2.0.0: as regras ficam nos notebooks, e os testes executam os próprios notebooks.
 
+### Incremental pela data da venda e limpeza do repositório
+
+- Só vendas é incremental, na silver e na fato: maior data já gravada menos 3 dias, com `MERGE` ([ADR 0009](arquitetura/adr/0009-incremental-pela-data-da-venda.md)). A tabela `controle.execucoes` saiu.
+- A silver passou de Parquet para Delta. A bronze continua em Parquet.
+- Cinco containers no lugar de sete: `entrada` virou uma pasta da landing, e a planilha foi para `controle/config`.
+- O ambiente Docker, os testes e as evidências locais saíram do GitHub e ficaram só na máquina de desenvolvimento.
+- Constituição 3.0.0: vendas com atraso maior que a janela são detectadas e pedem carga completa.
+- `ls_databricks` aponta para o cluster interativo, com identidade gerenciada.
+
 **Pendências**
 
 - Publicar e validar o Data Factory e o Unity Catalog na Azure.

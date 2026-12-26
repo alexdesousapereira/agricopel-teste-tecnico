@@ -89,10 +89,6 @@
                   "type": "Expression"
                 },
                 "baseParameters": {
-                  "id_execucao": {
-                    "value": "@pipeline().parameters.p_id_execucao",
-                    "type": "Expression"
-                  },
                   "SourceStorage": {
                     "value": "@item().SourceStorage",
                     "type": "Expression"
@@ -103,14 +99,6 @@
                   },
                   "SourceFormat": {
                     "value": "@item().SourceFormat",
-                    "type": "Expression"
-                  },
-                  "SourceLoad": {
-                    "value": "@if(equals(pipeline().parameters.p_modo, 'completa'), 'full', item().SourceLoad)",
-                    "type": "Expression"
-                  },
-                  "SourceFilter": {
-                    "value": "@item().SourceFilter",
                     "type": "Expression"
                   },
                   "TargetStorage": {
@@ -128,10 +116,6 @@
                   "TargetMode": {
                     "value": "@item().TargetMode",
                     "type": "Expression"
-                  },
-                  "PartitionBy": {
-                    "value": "@item().PartitionBy",
-                    "type": "Expression"
                   }
                 }
               },
@@ -143,15 +127,6 @@
           ]
         }
       }
-    ],
-    "parameters": {
-      "p_modo": {
-        "type": "string",
-        "defaultValue": "incremental"
-      },
-      "p_id_execucao": {
-        "type": "string"
-      }
-    }
+    ]
   }
 }
