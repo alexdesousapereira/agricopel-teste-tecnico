@@ -101,10 +101,13 @@ do total que depende da pergunta 1.
 | Tabelas | Fato, cliente e produto | Com os relatórios prontos juntos, haveria dois caminhos para o mesmo número |
 | Instruções | Definição de total, quantidade, unidades e venda em análise | "Quantidade" é ambíguo (pergunta 2) |
 | Joins | `fato_vendas` com `dim_cliente` e com `dim_produto`, muitos para um | O agente não precisa adivinhar as chaves |
-| Exemplos | Questões 01 e 02, vendas em análise e origem de um número | Respostas estáveis nas perguntas mais prováveis |
-| Testes | Questões 01 e 02, com a consulta certa | Medir o agente a cada mudança |
+| Medidas | Total, quantidade, unidades, ticket médio, preço médio, unidades por venda, maior venda, valor e % em análise | O mesmo cálculo em toda resposta, com os nomes que as pessoas usam |
+| Perspectivas | Produto, país, tipo de cliente, mês, trimestre, ano, situação e origem da venda | Deixar claro por onde os números podem ser vistos |
+| Exemplos | 10 consultas: questões 01 e 02, top 3 produtos, top 2 por país, ticket médio, participação, evolução, resumo, vendas em análise e origem | Respostas estáveis nas perguntas mais prováveis |
+| Testes | 5 perguntas com a consulta certa, entre elas as questões 01 e 02 | Medir o agente a cada mudança |
 
-**FATO:** em teste fora da Azure, as consultas das questões 01 e 02 deram os mesmos valores das tabelas de relatório, e nenhum dos dois joins multiplicou vendas.
+**FATO:** em teste fora da Azure, as consultas das questões 01 e 02 deram os mesmos valores das tabelas de relatório, e nenhum dos dois joins multiplicou vendas. As outras consultas foram conferidas
+com valores calculados direto do `vendas.csv`.
 
 **Limitação:** o agente gera a consulta a cada pergunta, então pode errar em perguntas diferentes dos exemplos. A resposta mostra o SQL usado, e as tabelas de relatório continuam
 prontas para conferência.
@@ -134,6 +137,7 @@ O detalhe com quantidades está na tabela `gold.rel_vendas_pais_produto`.
 | Vendas Online | 1.935.162,00 | 100 | 161.266 | 19.351,62 |
 
 **FATO:** Governo lidera em valor porque tem três vezes mais vendas que os demais. Por venda, Pequenas Empresas rende mais que o dobro de qualquer outro.
+A diferença vem do preço, e não do volume: são R$ 300,00 por unidade, contra R$ 119,83 no Governo, com 1.531 a 1.722 unidades por venda em todos os tipos.
 
 ## 7. Regras de qualidade de dados
 

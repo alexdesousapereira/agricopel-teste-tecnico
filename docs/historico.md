@@ -91,6 +91,11 @@
 - O `terraform plan` seguinte passou: 11 itens a criar, nenhum a alterar ou apagar.
 - O grupo `rg-vendas-lakehouse-test-databricks` foi reaproveitado pelo workspace novo e está em uso. Não deve ser apagado.
 
+### Agente ampliado e apresentação voltada às respostas (27/12/2026)
+
+- Agente: 9 medidas, com ticket médio e preço médio, 4 perspectivas calculadas, 2 filtros, 10 consultas de exemplo, com top 3 e top 2 por país, e 5 testes. Consultas conferidas em Spark com valores calculados do `vendas.csv`.
+- Apresentação: as quatro perguntas do case no começo, cada resposta em um slide e um resumo no fim. Saíram os avisos sobre execução na Azure, que continuam no README e na documentação. São 19 slides e 19,5 minutos.
+
 **Pendências**
 
 - Publicar e validar o Data Factory e o Unity Catalog na Azure.

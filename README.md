@@ -219,7 +219,7 @@ Depois da primeira carga com sucesso:
 3. Faça as duas perguntas do case e compare com as tabelas do fim do notebook:
    - Qual é o total de vendas por país e produto?
    - Qual é o total e a quantidade de vendas por tipo de cliente?
-4. Na aba **Benchmark**, rode os dois testes: eles comparam a resposta do agente com a consulta certa.
+4. Na aba **Benchmark**, rode os cinco testes: eles comparam a resposta do agente com a consulta certa.
 5. Em **Share**, dê acesso a quem vai perguntar. A pessoa também precisa ler a gold, com os comandos de `databricks/sql/02_permissoes.sql`.
 
 | O que o notebook configura | Conteúdo |
@@ -227,8 +227,13 @@ Depois da primeira carga com sucesso:
 | Tabelas | `fato_vendas`, `dim_cliente` e `dim_produto`, com descrição e sinônimos das colunas |
 | Instruções | O que é total, quantidade e venda em análise, e o que não existe na base |
 | Joins | Fato com cliente e fato com produto, muitos para um |
-| Exemplos | Quatro perguntas com a consulta pronta |
-| Testes | As duas perguntas do case, com a resposta certa |
+| Medidas | Total de vendas, quantidade, unidades, ticket médio, preço médio, unidades por venda, maior venda, valor e % em análise |
+| Perspectivas | Produto, país, tipo de cliente, tempo (mês, trimestre e ano), situação da venda e origem (arquivo e linha) |
+| Filtros | Só as vendas em análise, ou sem elas |
+| Exemplos | Dez perguntas com a consulta pronta: as duas do case, top 3 produtos, top 2 por país, ticket médio, participação, evolução mensal, resumo geral, vendas em análise e origem de um número |
+| Testes | Cinco perguntas com a resposta certa, entre elas as duas do case |
+
+Outras perguntas para experimentar: "Qual é o ticket médio de Pequenas Empresas por trimestre?", "Top 5 países em unidades" e "O que você sabe responder?".
 
 Para mudar uma instrução, altere o notebook e execute de novo: o agente é atualizado. Uma mudança feita só na tela seria perdida na próxima execução.
 
