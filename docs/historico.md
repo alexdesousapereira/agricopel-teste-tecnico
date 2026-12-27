@@ -96,6 +96,10 @@
 - Agente: 9 medidas, com ticket médio e preço médio, 4 perspectivas calculadas, 2 filtros, 10 consultas de exemplo, com top 3 e top 2 por país, e 5 testes. Consultas conferidas em Spark com valores calculados do `vendas.csv`.
 - Apresentação: as quatro perguntas do case no começo, cada resposta em um slide e um resumo no fim. Saíram os avisos sobre execução na Azure, que continuam no README e na documentação. São 19 slides e 19,5 minutos.
 
+### Gráficos nas respostas do agente (27/12/2026)
+
+- Instruções sobre quando gerar um gráfico e qual tipo usar, e três exemplos que pedem gráfico. O Genie não tem campo de "skill" nem de tipo de gráfico na definição do agente. O resultado visual ainda precisa ser conferido no Databricks.
+
 **Pendências**
 
 - Publicar e validar o Data Factory e o Unity Catalog na Azure.

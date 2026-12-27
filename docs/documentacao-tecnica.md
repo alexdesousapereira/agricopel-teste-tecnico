@@ -103,7 +103,8 @@ do total que depende da pergunta 1.
 | Joins | `fato_vendas` com `dim_cliente` e com `dim_produto`, muitos para um | O agente não precisa adivinhar as chaves |
 | Medidas | Total, quantidade, unidades, ticket médio, preço médio, unidades por venda, maior venda, valor e % em análise | O mesmo cálculo em toda resposta, com os nomes que as pessoas usam |
 | Perspectivas | Produto, país, tipo de cliente, mês, trimestre, ano, situação e origem da venda | Deixar claro por onde os números podem ser vistos |
-| Exemplos | 10 consultas: questões 01 e 02, top 3 produtos, top 2 por país, ticket médio, participação, evolução, resumo, vendas em análise e origem | Respostas estáveis nas perguntas mais prováveis |
+| Gráficos | Regras nas instruções: barras para comparar, linha para o tempo, barras empilhadas para duas perspectivas | Mostrar melhor o resultado. O Genie não tem um campo próprio para o tipo de gráfico, então isso orienta, mas não garante |
+| Exemplos | 13 consultas: questões 01 e 02, top 3 produtos, top 2 por país, ticket médio, participação, evolução, resumo, vendas em análise, origem e três com gráfico | Respostas estáveis nas perguntas mais prováveis |
 | Testes | 5 perguntas com a consulta certa, entre elas as questões 01 e 02 | Medir o agente a cada mudança |
 
 **FATO:** em teste fora da Azure, as consultas das questões 01 e 02 deram os mesmos valores das tabelas de relatório, e nenhum dos dois joins multiplicou vendas. As outras consultas foram conferidas

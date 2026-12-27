@@ -230,10 +230,11 @@ Depois da primeira carga com sucesso:
 | Medidas | Total de vendas, quantidade, unidades, ticket médio, preço médio, unidades por venda, maior venda, valor e % em análise |
 | Perspectivas | Produto, país, tipo de cliente, tempo (mês, trimestre e ano), situação da venda e origem (arquivo e linha) |
 | Filtros | Só as vendas em análise, ou sem elas |
-| Exemplos | Dez perguntas com a consulta pronta: as duas do case, top 3 produtos, top 2 por país, ticket médio, participação, evolução mensal, resumo geral, vendas em análise e origem de um número |
+| Gráficos | Quando gerar e qual tipo usar: barras para comparar, linha para o tempo e barras empilhadas para duas perspectivas |
+| Exemplos | Treze perguntas com a consulta pronta: as duas do case, top 3 produtos, top 2 por país, ticket médio, participação, evolução mensal, resumo geral, vendas em análise, origem de um número e três com gráfico |
 | Testes | Cinco perguntas com a resposta certa, entre elas as duas do case |
 
-Outras perguntas para experimentar: "Qual é o ticket médio de Pequenas Empresas por trimestre?", "Top 5 países em unidades" e "O que você sabe responder?".
+Outras perguntas para experimentar: "Qual é o ticket médio de Pequenas Empresas por trimestre?", "Mostre em um gráfico de linha a evolução mensal das vendas", "Top 5 países em unidades" e "O que você sabe responder?".
 
 Para mudar uma instrução, altere o notebook e execute de novo: o agente é atualizado. Uma mudança feita só na tela seria perdida na próxima execução.
 
