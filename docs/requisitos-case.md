@@ -20,7 +20,7 @@ Extraídos de `requisitos/Case_Eng_Dados_Senior_Candidato.pptx` e de `requisitos
 | E01 | Pipeline do ADF em JSON | `datafactory/` |
 | E02 | Código das camadas | `databricks/` |
 | E03 | Documentação técnica | `docs/` |
-| E04 | Evidências de execução | Prints e contagens da execução na Azure, pendente |
+| E04 | Evidências de execução | Seção 7 da [documentação da solução](Documentacao_Lakehouse_Vendas.pdf) |
 | E05 | Apresentação executiva de 15 a 20 minutos | `apresentacao/` |
 | P01 | Quatro camadas: landing original, bronze em Parquet, silver e gold em Delta (a silver mudou a pedido em 26/12/2026, para usar `MERGE`) | Arquitetura |
 | P02 | Landing copiada da rede local pelo Data Factory, desativada por padrão; bronze, silver e gold no Databricks (a bronze mudou a pedido em 26/12/2026) | `datafactory/`, `databricks/` |

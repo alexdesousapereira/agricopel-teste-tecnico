@@ -321,13 +321,15 @@ O `terraform apply` pode ser repetido sem risco de duplicar: ele continua de ond
 
 ## Situação
 
+Os prints e as contagens estão na seção 7 da [documentação da solução](docs/Documentacao_Lakehouse_Vendas.pdf).
+
 | Parte | Situação |
 |---|---|
-| Notebooks da bronze, da silver e da gold | Testados fora da Azure, com Spark 3.5, Delta 3.3 e os três arquivos do case |
-| Definições do Data Factory | Publicadas pelo Terraform em 26/12/2026, antes da cópia da rede local. **Execução na Azure ainda não registrada** |
+| Notebooks da bronze, da silver e da gold | Executados na Azure em 27/12/2026, duas vezes: 700 vendas e R$ 127.931.598,50, sem duplicar |
+| Definições do Data Factory | `pl_master` executado com sucesso em 27/12/2026, em modo de depuração. O gatilho diário não foi ativado |
 | Cópia da rede local | Definições conferidas. **Não testada com um computador real** |
-| Agente | Formato conferido com a documentação, e consultas iguais aos dois relatórios em teste fora da Azure. **Ainda não criado no Databricks** |
-| Terraform | Aplicado na Azure em 26/12/2026: criou o ambiente `test`. Na remoção, o primeiro `terraform destroy` parou antes do fim. Key Vault, `ir-local` e notebook 012 só foram simulados |
+| Agente | Criado no Databricks, com três perguntas conferidas com a gold, todas com gráfico. Falta rodar os testes da aba **Benchmark** |
+| Terraform | Criou o ambiente `test` completo em 27/12/2026. Em 26/12, o primeiro `terraform destroy` parou antes do fim |
 | Scripts em `databricks/sql` e `000 Setup` | Não executados. Servem à criação manual e apontam para a conta `stvendaslakehousedev` |
 
 ## Onde está cada coisa

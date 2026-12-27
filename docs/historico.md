@@ -100,7 +100,14 @@
 
 - Instruções sobre quando gerar um gráfico e qual tipo usar, e três exemplos que pedem gráfico. O Genie não tem campo de "skill" nem de tipo de gráfico na definição do agente. O resultado visual ainda precisa ser conferido no Databricks.
 
+### Execução na Azure e evidências (27/12/2026)
+
+- `pl_master` executado com sucesso no `test`: 25 clientes, 42 produtos e 700 vendas na bronze; 700 na silver, sem rejeitadas; 700 na gold, com R$ 127.931.598,50.
+- Duas cargas na fato: a primeira incluiu 700 vendas, e a segunda atualizou 70 e não incluiu nenhuma.
+- Agente atualizado no Databricks: três perguntas respondidas com os valores certos e com gráfico.
+- Seção 7, **Evidências de execução**, criada na documentação em Word e PDF.
+
 **Pendências**
 
-- Publicar e validar o Data Factory e o Unity Catalog na Azure.
+- Rodar os testes da aba **Benchmark** do agente e validar as permissões com usuários reais.
 - Respostas do solicitante, principalmente sobre as vendas em análise.

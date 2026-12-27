@@ -25,4 +25,4 @@ O case pede duas respostas, por país e produto e por tipo de cliente. A diretor
 - A gold passa a ser registrada no Unity Catalog. A partir daí, valem as permissões da tabela, e o notebook dá leitura e escrita à identidade do Data Factory.
 - O catálogo pertence à conta do Databricks, e não ao ambiente: precisa ser apagado à parte.
 - Há o custo de um SQL Warehouse, cobrado enquanto está ligado.
-- O agente ainda não foi criado no Databricks. As consultas foram conferidas com os relatórios fora da Azure.
+- O agente foi criado no Databricks em 27/12/2026, e três respostas foram conferidas com a gold.
