@@ -59,6 +59,16 @@
 - Ambiente `test` criado na Azure em 26/12/2026. A primeira execução parou no bloqueio da API do Databricks. A política de rede resolveu, e o restante foi criado em seguida.
 - O `pl_master` ainda não foi executado na Azure.
 
+### Cópia da rede local, agente e apresentação (27/12/2026)
+
+- O `pl_landing` passou a copiar os arquivos da rede local, com Copy, e vem desativado na planilha ([ADR 0011](arquitetura/adr/0011-copia-da-rede-local-desativada.md)).
+- O agente Genie **Analista de Vendas** substitui o Power BI como consumo ([ADR 0012](arquitetura/adr/0012-agente-no-consumo.md)). Ainda não criado no Databricks.
+- O Terraform passou a criar o Key Vault e a ligação `ir_local`. Diagrama refeito, com Terraform e agente.
+- Apresentação refeita no modelo do case, com 14 slides e roteiro de 19,5 minutos.
+- Testes fora da Azure: 55 aprovados, mais 7 simulações do Terraform.
+- Repositório renomeado para `agricopel-teste-tecnico`.
+- O `terraform destroy` do ambiente `test` parou antes do fim: restaram o workspace, o grupo de recursos e a política de rede.
+
 **Pendências**
 
 - Publicar e validar o Data Factory e o Unity Catalog na Azure.

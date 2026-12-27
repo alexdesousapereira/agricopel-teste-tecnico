@@ -98,7 +98,34 @@ resource "azurerm_databricks_access_connector" "principal" {
   }
 }
 
+# ---------- Key Vault: senha do usuário que lê a pasta da rede local ----------
+
+data "azurerm_client_config" "atual" {}
+
+resource "azurerm_key_vault" "principal" {
+  name                       = "kv-vendas-lake-${var.ambiente}"
+  resource_group_name        = azurerm_resource_group.principal.name
+  location                   = azurerm_resource_group.principal.location
+  tenant_id                  = data.azurerm_client_config.atual.tenant_id
+  sku_name                   = "standard"
+  rbac_authorization_enabled = true
+  tags                       = local.tags
+}
+
 # ---------- Permissões ----------
+
+resource "azurerm_role_assignment" "adf_no_key_vault" {
+  scope                = azurerm_key_vault.principal.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_data_factory.principal.identity[0].principal_id
+}
+
+# Quem executa o Terraform pode gravar a senha pelo portal
+resource "azurerm_role_assignment" "usuario_no_key_vault" {
+  scope                = azurerm_key_vault.principal.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = data.azurerm_client_config.atual.object_id
+}
 
 resource "azurerm_role_assignment" "adf_no_lake" {
   scope                = azurerm_storage_account.lake.id

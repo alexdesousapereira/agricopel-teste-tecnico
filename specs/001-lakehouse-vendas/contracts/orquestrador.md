@@ -4,7 +4,7 @@ Lido de `landing/metadata` pela atividade `Orquestrador` de cada pipeline. A pri
 
 | Aba | Pipeline | Uso das colunas |
 |---|---|---|
-| `Landing` | `pl_landing` | Pasta de cada entidade, para conferir se há arquivo |
+| `Landing` | `pl_landing` | Origem na rede local e destino na landing, para a cópia. Vem com `Flag = 0`, ou seja, desativada |
 | `Bronze`, `Silver`, `Gold` | `pl_bronze`, `pl_silver`, `pl_gold` | `Notebook` é o caminho executado. As demais, exceto `Ordem` e `Flag`, são enviadas como parâmetros de mesmo nome |
 
 **A execução segue a ordem das linhas**: mantenha-as ordenadas pela coluna `Ordem`. Na aba `Bronze`, as três linhas usam o mesmo notebook.

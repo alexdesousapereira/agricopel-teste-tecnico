@@ -1,0 +1,10 @@
+{
+  "name": "ls_key_vault",
+  "properties": {
+    "description": "Guarda a senha do usuário que lê a pasta da rede local.",
+    "type": "AzureKeyVault",
+    "typeProperties": {
+      "baseUrl": "https://kv-vendas-lake-dev.vault.azure.net"
+    }
+  }
+}

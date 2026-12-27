@@ -2,12 +2,21 @@
 locals {
   adf = "${local.raiz}/datafactory"
 
+  ls_rede_local = jsondecode(file("${local.adf}/linkedService/ls_rede_local.json")).properties
+
   conexoes = {
     ls_adls = {
       type        = "AzureBlobFS"
       description = "ADLS Gen2 com a identidade gerenciada do Data Factory. Sem chave."
       typeProperties = {
         url = "https://${azurerm_storage_account.lake.name}.dfs.core.windows.net"
+      }
+    }
+    ls_key_vault = {
+      type        = "AzureKeyVault"
+      description = "Guarda a senha do usuário que lê a pasta da rede local."
+      typeProperties = {
+        baseUrl = azurerm_key_vault.principal.vault_uri
       }
     }
     ls_databricks = {
@@ -34,8 +43,35 @@ resource "azapi_resource" "conexao" {
   schema_validation_enabled = false
 }
 
+# Ligação com a rede local. Só funciona depois de instalar o programa e gravar a senha (ver o README)
+resource "azapi_resource" "ir_local" {
+  type      = "Microsoft.DataFactory/factories/integrationRuntimes@2018-06-01"
+  name      = "ir_local"
+  parent_id = azurerm_data_factory.principal.id
+  body      = { properties = jsondecode(file("${local.adf}/integrationRuntime/ir_local.json")).properties }
+
+  schema_validation_enabled = false
+}
+
+resource "azapi_resource" "rede_local" {
+  type      = "Microsoft.DataFactory/factories/linkedservices@2018-06-01"
+  name      = "ls_rede_local"
+  parent_id = azurerm_data_factory.principal.id
+  body = {
+    properties = merge(local.ls_rede_local, {
+      typeProperties = merge(local.ls_rede_local.typeProperties, {
+        host   = var.pasta_rede
+        userId = var.usuario_rede
+      })
+    })
+  }
+
+  schema_validation_enabled = false
+  depends_on                = [azapi_resource.conexao, azapi_resource.ir_local]
+}
+
 resource "azapi_resource" "dataset" {
-  for_each = toset(["ds_binario", "ds_orquestrador"])
+  for_each = toset(["ds_binario", "ds_orquestrador", "ds_rede_local"])
 
   type      = "Microsoft.DataFactory/factories/datasets@2018-06-01"
   name      = each.key
@@ -43,7 +79,7 @@ resource "azapi_resource" "dataset" {
   body      = { properties = jsondecode(file("${local.adf}/dataset/${each.key}.json")).properties }
 
   schema_validation_enabled = false
-  depends_on                = [azapi_resource.conexao]
+  depends_on                = [azapi_resource.conexao, azapi_resource.rede_local]
 }
 
 resource "azapi_resource" "pipeline" {

@@ -22,8 +22,8 @@ def _tabela(colunas: str, linhas: list[tuple]) -> tuple[list[str], list[tuple]]:
 
 ABAS = {
     "Landing": (
-        ["SourceStorage", "SourceFolder", "Flag"],
-        [("landing", f"vendas/{e}", 1) for e, _ in ENTIDADES],
+        ["SourceStorage", "SourceFolder", "TargetStorage", "TargetFolder", "Flag"],
+        [("rede_local", e, "landing", f"vendas/{e}", 0) for e, _ in ENTIDADES],  # desativada por padrão
     ),
     "Bronze": _tabela(
         "SourceStorage SourceFolder SourceFormat TargetStorage TargetTable TargetFormat TargetMode",
@@ -58,8 +58,10 @@ ABAS = {
 DICIONARIO = [
     ("Aba", "Coluna", "Significado"),
     ("Todas", "Flag", "1 processa a linha e 0 a ignora, sem alterar o pipeline"),
-    ("Todas", "SourceStorage / TargetStorage", "Container do ADLS Gen2"),
-    ("Landing e Bronze", "SourceFolder", "Pasta da entidade no container de origem. Todos os arquivos da pasta são lidos"),
+    ("Landing", "Flag", "Vem com 0: a carga usa os arquivos que já estão na landing. Com 1, eles são copiados da rede local"),
+    ("Todas", "SourceStorage / TargetStorage", "Container do ADLS Gen2. Na aba Landing, rede_local é a pasta da conexão ls_rede_local"),
+    ("Landing e Bronze", "SourceFolder", "Pasta da entidade na origem. Todos os arquivos da pasta são lidos"),
+    ("Landing", "TargetFolder", "Pasta da entidade na landing"),
     ("Bronze", "SourceFormat", "csv ou json"),
     ("Bronze, Silver e Gold", "Ordem", "Sequência de execução. Mantenha as linhas nesta ordem"),
     ("Silver e Gold", "SourceLoad",

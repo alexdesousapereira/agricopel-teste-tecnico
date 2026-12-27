@@ -1,16 +1,17 @@
 # Lakehouse de vendas: Azure Data Factory e Databricks
 
-Resolução do case técnico de Engenharia de Dados Sênior. O pipeline recebe clientes, produtos e vendas, trata os dados em quatro camadas e
-publica dois relatórios: vendas por país e produto, e desempenho por tipo de cliente.
+Resolução do case técnico de Engenharia de Dados Sênior. O pipeline recebe clientes, produtos e vendas e trata os dados em quatro camadas. No fim, um
+agente do Databricks responde em português às duas perguntas: vendas por país e produto, e desempenho por tipo de cliente.
 
 ![Arquitetura](docs/arquitetura/arquitetura.png)
 
 | Camada | Formato | Quem processa | Código |
 |---|---|---|---|
-| Landing | Original (CSV e JSON) | Arquivos enviados pelo Terraform e conferidos pelo Data Factory | [pl_landing](datafactory/pipeline/pl_landing.json) |
+| Landing | Original (CSV e JSON) | Arquivos enviados pelo Terraform ou, se ativado, copiados da rede local pelo Data Factory | [pl_landing](datafactory/pipeline/pl_landing.json) |
 | Bronze | Parquet | Databricks | [notebook 001](databricks/notebooks/bronze) |
 | Silver | Delta | Databricks | [notebooks 002 a 004](databricks/notebooks/silver) |
 | Gold | Delta | Databricks | [notebooks 005 a 010](databricks/notebooks/gold) |
+| Respostas | Agente Genie | Databricks | [notebook 012](databricks/notebooks/012%20Agente%20Vendas.ipynb) |
 
 O que rodar, e em que ordem, está em [Orquestrador.xlsx](orquestrador/Orquestrador.xlsx). O Data Factory lê uma aba por camada, e cada
 linha das abas Bronze, Silver e Gold aponta para um notebook. Na bronze ele é o mesmo para as três tabelas; na silver e na gold, um por tabela.
@@ -19,7 +20,7 @@ As colunas da planilha são os parâmetros dos notebooks: origem, destino, forma
 fato leem a partir da maior data de venda já gravada, menos 3 dias, e gravam com `MERGE`. As demais tabelas são pequenas e têm carga completa.
 
 São cinco pipelines: `pl_master` chama `pl_landing`, `pl_bronze`, `pl_silver` e `pl_gold`. Os quatro têm a mesma forma: ler a planilha, percorrer as
-linhas ativas e executar uma atividade para cada uma.
+linhas ativas e executar uma atividade para cada uma. O `pl_landing` vem **desativado**: as linhas dele têm `Flag = 0`.
 
 ## Resultado
 
@@ -43,7 +44,7 @@ encontra o roteiro em [docs/implantacao.md](docs/implantacao.md).
 | [1 a 4](#1-o-que-você-precisa-ter) | Instalar os programas, baixar o projeto, entrar na conta e configurar | |
 | [5](#5-criar-o-ambiente) | Criar tudo, com um comando | Alguns minutos |
 | [6](#6-se-a-api-do-databricks-estiver-bloqueada) | Só se aparecer o erro de rede: informar o ID da conta do Databricks e repetir o comando | Até 1 hora, em alguns casos 24 |
-| [7 e 8](#7-executar-o-pipeline) | Executar o pipeline e conferir o resultado | |
+| [7 a 9](#7-executar-o-pipeline) | Executar o pipeline, conferir o resultado e criar o agente | |
 
 ### 1. O que você precisa ter
 
@@ -83,8 +84,8 @@ terraform version
 ### 2. Baixar o projeto
 
 ```bash
-git clone https://github.com/alexdesousapereira/agrotech-teste-tecnico.git
-cd agrotech-teste-tecnico
+git clone https://github.com/alexdesousapereira/agricopel-teste-tecnico.git
+cd agricopel-teste-tecnico
 ```
 
 ### 3. Entrar na sua conta
@@ -137,7 +138,7 @@ terraform apply
 - `plan` mostra o que será criado, sem criar nada. Em um ambiente novo, o resumo tem só itens em `add`, com `0 to change` e `0 to destroy`.
 - `apply` cria tudo, depois que você responde `yes`. Há uma pausa de 3 minutos no meio, para as permissões da Azure começarem a valer.
 
-São criados, na Azure: grupo de recursos, armazenamento com quatro containers, Data Factory, Databricks, a identidade que liga o Databricks ao armazenamento, as permissões, a planilha
+São criados, na Azure: grupo de recursos, armazenamento com quatro containers, Data Factory, Databricks, Key Vault, a identidade que liga o Databricks ao armazenamento, as permissões, a planilha
 e os arquivos do case. Dentro do Databricks e do Data Factory: cluster, notebooks, acesso às camadas, conexões e pipelines.
 
 No fim, o terminal mostra os endereços do Databricks e do Data Factory.
@@ -178,7 +179,8 @@ A política aceita conexões de qualquer endereço, sempre com login e permissã
 3. Clique em **Add trigger**, **Trigger now**. Mantenha `p_modo` como `incremental` e confirme.
 4. Acompanhe em **Monitor**, **Pipeline runs**. A primeira execução demora mais, porque o cluster precisa ligar.
 
-A execução passa por `pl_landing`, `pl_bronze`, `pl_silver` e `pl_gold`. Se uma etapa falhar, as seguintes não rodam.
+A execução passa por `pl_landing`, `pl_bronze`, `pl_silver` e `pl_gold`. Se uma etapa falhar, as seguintes não rodam. O `pl_landing` termina em segundos,
+porque vem desativado e os arquivos do case já estão na landing.
 
 ### 8. Conferir o resultado
 
@@ -192,6 +194,49 @@ FROM delta.`abfss://gold@stvendaslakehousetest.dfs.core.windows.net/fato_vendas`
 O resultado esperado é de **700 vendas** e **127931598.50**. Os dois relatórios estão ao lado, em `rel_vendas_pais_produto` e `rel_desempenho_tipo_cliente`.
 No fim do notebook `008`, uma consulta mostra os totais da silver e da fato lado a lado. Eles precisam ser iguais.
 
+### 9. Criar o agente
+
+Depois da primeira carga com sucesso:
+
+1. No Databricks, abra `Shared/vendas-lakehouse/databricks/notebooks/012 Agente Vendas`, conecte ao cluster e clique em **Run all**.
+2. A última etapa antes das evidências mostra o endereço do agente. Ele também aparece no menu **Genie Agents**, com o nome **Analista de Vendas**.
+3. Faça as duas perguntas do case e compare com as tabelas do fim do notebook:
+   - Qual é o total de vendas por país e produto?
+   - Qual é o total e a quantidade de vendas por tipo de cliente?
+4. Na aba **Benchmark**, rode os dois testes: eles comparam a resposta do agente com a consulta certa.
+5. Em **Share**, dê acesso a quem vai perguntar. A pessoa também precisa ler a gold, com os comandos de `databricks/sql/02_permissoes.sql`.
+
+| O que o notebook configura | Conteúdo |
+|---|---|
+| Tabelas | `fato_vendas`, `dim_cliente` e `dim_produto`, com descrição e sinônimos das colunas |
+| Instruções | O que é total, quantidade e venda em análise, e o que não existe na base |
+| Joins | Fato com cliente e fato com produto, muitos para um |
+| Exemplos | Quatro perguntas com a consulta pronta |
+| Testes | As duas perguntas do case, com a resposta certa |
+
+Para mudar uma instrução, altere o notebook e execute de novo: o agente é atualizado. Uma mudança feita só na tela seria perdida na próxima execução.
+
+O agente usa um **SQL Warehouse** serverless, cobrado enquanto está ligado. Se o notebook não encontrar nenhum, crie um em **SQL Warehouses**, tamanho 2X-Small, com
+desligamento em 5 ou 10 minutos.
+
+## Copiar os arquivos da rede local
+
+É opcional e **vem desativado**. Quando ativo, o `pl_landing` copia os arquivos de uma pasta da sua rede para a landing, com uma atividade **Copy**. Um programa instalado em um
+computador da rede, o **Self-hosted Integration Runtime**, faz a ligação. Esse computador precisa ter Windows de 64 bits e estar ligado durante a carga.
+
+1. **Pasta.** Compartilhe uma pasta, como `\\SERVIDOR\vendas`, com três subpastas: `clientes`, `produtos` e `vendas`. Crie um usuário só com leitura, como `adf_leitura`.
+2. **Endereço.** No `terraform.tfvars`, preencha `pasta_rede` e `usuario_rede`, e rode `terraform apply`.
+3. **Programa.** No Data Factory, em **Manage**, **Integration runtimes**, `ir_local`, copie a **Key 1**. Instale o
+   [Integration Runtime](https://www.microsoft.com/download/details.aspx?id=39717) no computador e cole a chave. Ela é uma senha: não a coloque no Git.
+4. **Senha.** No portal, abra o Key Vault `kv-vendas-lake-test`, **Segredos**, **Gerar/Importar**. Nome: `senha-rede-local`. Valor: a senha do usuário do item 1.
+5. **Teste.** Em **Linked services**, `ls_rede_local`, clique em **Test connection**.
+6. **Ative.** Na aba `Landing` da planilha, troque `Flag` de `0` para `1` e rode `terraform apply`, que envia a planilha.
+
+Se a pasta estiver no mesmo computador do programa, ele bloqueia a leitura por padrão. Para liberar, abra o PowerShell como administrador na pasta `Shared` da instalação e
+execute `.\dmgcmd.exe -DisableLocalFolderPathValidation`.
+
+A cópia não apaga nada na rede. Um arquivo com o mesmo nome substitui o da landing.
+
 ## Credenciais
 
 Nenhum valor secreto fica no código, na documentação ou no Git. O projeto não lê arquivo `.env`.
@@ -200,6 +245,7 @@ Nenhum valor secreto fica no código, na documentação ou no Git. O projeto nã
 |---|---|---|
 | Seu login da Azure | Criar os recursos com o Terraform | Sessão do `az login`, no seu computador |
 | Identidades gerenciadas do Data Factory e do Databricks | Acessar o armazenamento e o cluster | Na Azure. Não têm senha para guardar |
+| Senha do usuário da rede local, se a cópia for ativada | Ler a pasta da rede | Key Vault, no segredo `senha-rede-local` |
 
 Se um valor secreto for parar no Git, apagar o arquivo não basta, porque ele continua no histórico: troque a senha ou gere outra chave.
 
@@ -207,18 +253,21 @@ Se um valor secreto for parar no Git, apagar o arquivo não basta, porque ele co
 
 | Situação | O que fazer |
 |---|---|
-| Chegou um arquivo novo | Envie para `landing/vendas/vendas`, `clientes` ou `produtos`, ao lado do anterior, e execute `pl_master` |
+| Chegou um arquivo novo | Envie para `landing/vendas/vendas`, `clientes` ou `produtos`, ao lado do anterior, e execute `pl_master`. Com a cópia da rede local ativa, coloque na pasta da rede |
 | O arquivo foi enviado de novo, com outro nome | Nada. As vendas repetidas são reconhecidas |
 | Uma regra mudou, ou chegou venda com mais de 3 dias de atraso | Execute `pl_master` com `p_modo = completa` |
 | Rodar todo dia, às 5h | Ative o gatilho `tr_vendas_diario`, que é criado parado. |
 | Deixar de carregar uma tabela | Coloque `Flag = 0` na linha dela, na planilha |
 | Mudou um notebook, um pipeline ou a planilha | Rode `terraform apply` em `terraform` |
+| Mudou uma instrução ou um exemplo do agente | Rode `terraform apply` e execute o notebook `012 Agente Vendas` |
 
 O arquivo novo precisa ter **outro nome**, como `vendas_2027_01.csv`. Com o mesmo nome, ele substitui o anterior, e as vendas antigas saem da bronze.
 
 ## Apagar o ambiente
 
-Apaga os recursos **e os dados**. A partir da raiz do projeto:
+Apaga os recursos **e os dados**. Se o agente foi criado, antes execute no Databricks `DROP CATALOG vendas_test CASCADE`: o catálogo é da conta, e continuaria existindo sem o ambiente.
+
+A partir da raiz do projeto:
 
 ```bash
 cd terraform
@@ -238,7 +287,10 @@ computador e não vai para o Git.
 | `QuotaExceeded` | A região não tem 4 núcleos livres | Desligue outros clusters, ou peça aumento em **Cotas**, no portal |
 | `SkuNotAvailable` | A região não oferece a máquina | Rode com `terraform apply -var tipo_maquina=OUTRA_MAQUINA` |
 | Erro de permissão no armazenamento | A permissão ainda não chegou | Espere 5 minutos e repita o `apply` |
-| `Nenhum arquivo em landing/...` | A pasta da entidade está vazia | Envie o arquivo e execute de novo |
+| `PATH_NOT_FOUND`, na bronze | A pasta da entidade está vazia na landing | Envie o arquivo e execute de novo |
+| O `terraform destroy` parou no meio | A Azure ou o Databricks ainda não liberou um recurso | Repita o comando. Se for a política de rede, espere alguns minutos |
+| `Preencha identidade_pipeline`, no notebook 012 | O ambiente não foi criado pelo Terraform | Preencha o parâmetro com o ID do aplicativo do Data Factory, no Entra ID |
+| Falha no `pl_landing` | A cópia da rede local está ativa, mas o computador está desligado ou a senha está errada | Teste a conexão `ls_rede_local`, ou volte `Flag` para `0` |
 | Não aparece **Security** no site da conta | O usuário não é administrador da conta do Databricks | Entre com um Administrador Global, em janela anônima |
 | `Vendas fora da janela` maior que 0, no notebook 004 | Chegou venda com mais de 3 dias de atraso | Execute com `p_modo = completa` |
 
@@ -249,8 +301,10 @@ O `terraform apply` pode ser repetido sem risco de duplicar: ele continua de ond
 | Parte | Situação |
 |---|---|
 | Notebooks da bronze, da silver e da gold | Testados fora da Azure, com Spark 3.5, Delta 3.3 e os três arquivos do case |
-| Definições do Data Factory | Publicadas no ambiente `test` pelo Terraform. **Ainda não executadas na Azure** |
-| Terraform | Aplicado na Azure em 26/12/2026: criou o ambiente `test`. A remoção com `terraform destroy` ainda não foi testada |
+| Definições do Data Factory | Publicadas pelo Terraform em 26/12/2026, antes da cópia da rede local. **Execução na Azure ainda não registrada** |
+| Cópia da rede local | Definições conferidas. **Não testada com um computador real** |
+| Agente | Formato conferido com a documentação, e consultas iguais aos dois relatórios em teste fora da Azure. **Ainda não criado no Databricks** |
+| Terraform | Aplicado na Azure em 26/12/2026: criou o ambiente `test`. Na remoção, o primeiro `terraform destroy` parou antes do fim. Key Vault, `ir_local` e notebook 012 só foram simulados |
 | Scripts em `databricks/sql` e `000 Setup` | Não executados. Servem à criação manual e apontam para a conta `stvendaslakehousedev` |
 
 ## Onde está cada coisa

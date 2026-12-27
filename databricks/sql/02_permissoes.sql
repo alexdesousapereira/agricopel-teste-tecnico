@@ -1,12 +1,12 @@
 -- Acesso por grupo do Entra ID. Cada grupo recebe o mínimo necessário.
--- Leitura da gold: analistas e Power BI
-GRANT USE CATALOG ON CATALOG vendas TO `grp-vendas-consumo`;
-GRANT USE SCHEMA, SELECT ON SCHEMA vendas.gold TO `grp-vendas-consumo`;
+-- Leitura da gold: quem pergunta ao agente Analista de Vendas. Compartilhe também o agente, em Share, com a permissão Can view
+GRANT USE CATALOG ON CATALOG vendas_dev TO `grp-vendas-consumo`;
+GRANT USE SCHEMA, SELECT ON SCHEMA vendas_dev.gold TO `grp-vendas-consumo`;
 
 -- Engenharia de dados: leitura de tudo, inclusive bronze, para suporte
-GRANT USE CATALOG ON CATALOG vendas TO `grp-vendas-engenharia`;
-GRANT USE SCHEMA, SELECT ON SCHEMA vendas.silver TO `grp-vendas-engenharia`;
-GRANT USE SCHEMA, SELECT ON SCHEMA vendas.gold TO `grp-vendas-engenharia`;
+GRANT USE CATALOG ON CATALOG vendas_dev TO `grp-vendas-engenharia`;
+GRANT USE SCHEMA, SELECT ON SCHEMA vendas_dev.silver TO `grp-vendas-engenharia`;
+GRANT USE SCHEMA, SELECT ON SCHEMA vendas_dev.gold TO `grp-vendas-engenharia`;
 GRANT READ FILES ON EXTERNAL LOCATION loc_vendas_bronze TO `grp-vendas-engenharia`;
 GRANT READ FILES ON EXTERNAL LOCATION loc_vendas_silver TO `grp-vendas-engenharia`;
 

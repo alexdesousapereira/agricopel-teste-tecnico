@@ -27,6 +27,18 @@ variable "enviar_dados" {
   default     = true
 }
 
+variable "pasta_rede" {
+  description = "Pasta da rede local com os arquivos. Só é lida quando a aba Landing da planilha está ativa"
+  type        = string
+  default     = "\\\\SERVIDOR\\vendas"
+}
+
+variable "usuario_rede" {
+  description = "Usuário do Windows que lê a pasta da rede local. A senha fica no Key Vault"
+  type        = string
+  default     = "SERVIDOR\\adf_leitura"
+}
+
 variable "tipo_maquina" {
   description = "Máquina do cluster. O padrão tem 4 núcleos"
   type        = string

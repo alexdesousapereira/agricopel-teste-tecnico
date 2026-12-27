@@ -1,0 +1,23 @@
+{
+  "name": "ls_rede_local",
+  "properties": {
+    "description": "Pasta da rede local, lida pelo ir_local. Troque SERVIDOR pelo nome do computador. A senha vem do Key Vault.",
+    "type": "FileServer",
+    "typeProperties": {
+      "host": "\\\\SERVIDOR\\vendas",
+      "userId": "SERVIDOR\\adf_leitura",
+      "password": {
+        "type": "AzureKeyVaultSecret",
+        "store": {
+          "referenceName": "ls_key_vault",
+          "type": "LinkedServiceReference"
+        },
+        "secretName": "senha-rede-local"
+      }
+    },
+    "connectVia": {
+      "referenceName": "ir_local",
+      "type": "IntegrationRuntimeReference"
+    }
+  }
+}

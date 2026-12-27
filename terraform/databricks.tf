@@ -1,5 +1,5 @@
 locals {
-  # Os notebooks do Git apontam para o dev. Aqui o nome da conta é trocado antes do envio
+  # Os notebooks do Git apontam para o dev. Aqui a conta, o catálogo e a identidade são trocados antes do envio
   storage_dev = "stvendaslakehousedev"
   notebooks = {
     for arquivo in fileset("${local.raiz}/databricks/notebooks", "**/*.ipynb") : trimsuffix(arquivo, ".ipynb") => arquivo
@@ -47,8 +47,11 @@ resource "databricks_notebook" "todos" {
   path     = "${databricks_directory.notebooks.path}/${each.key}"
   language = "PYTHON"
   format   = "JUPYTER"
-  content_base64 = base64encode(replace(
-    file("${local.raiz}/databricks/notebooks/${each.value}"), local.storage_dev, azurerm_storage_account.lake.name
+  content_base64 = base64encode(replace(replace(replace(
+    file("${local.raiz}/databricks/notebooks/${each.value}"),
+    local.storage_dev, azurerm_storage_account.lake.name),
+    "vendas_dev", "vendas_${var.ambiente}"),
+    "ID_DO_APLICATIVO", databricks_service_principal.adf.application_id
   ))
 
   depends_on = [databricks_directory.camada]
@@ -73,6 +76,7 @@ resource "databricks_external_location" "camada" {
   name            = "loc_vendas_${var.ambiente}_${each.key}"
   url             = "abfss://${each.key}@${azurerm_storage_account.lake.name}.dfs.core.windows.net/"
   credential_name = databricks_storage_credential.lake.name
+  force_destroy   = true # as tabelas do agente ficam registradas sobre a gold
 
   # Os containers precisam existir, e a permissão precisa estar valendo
   depends_on = [azurerm_storage_container.camada, time_sleep.permissoes]

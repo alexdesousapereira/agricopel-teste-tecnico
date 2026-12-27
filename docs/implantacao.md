@@ -9,6 +9,9 @@ Os itens marcados com ⚠ são os que mais precisam de validação no ambiente r
 3. Data Factory com identidade gerenciada, conectado ao repositório Git (pasta `datafactory`).
 4. ⚠ Política de rede do Databricks que aceite chamadas de API. Contas criadas a partir de 17/12/2026 bloqueiam a API por padrão, e o Data Factory recebe o erro
    `ingress network policy`. O ajuste é feito em `accounts.azuredatabricks.net`, em Security, Networking.
+5. Só para a cópia da rede local, que vem desativada: Key Vault `kv-vendas-lake-dev` e o programa `ir_local`. O roteiro está no
+   [README](../README.md#copiar-os-arquivos-da-rede-local). No lugar do `terraform.tfvars`, preencha a pasta e o usuário em `ls_rede_local.json`.
+6. Um SQL Warehouse serverless, para o agente.
 
 | Pasta | Conteúdo |
 |---|---|
@@ -21,12 +24,13 @@ Os itens marcados com ⚠ são os que mais precisam de validação no ambiente r
 |---|---|---|
 | Data Factory | `landing` | Storage Blob Data Contributor |
 | Data Factory | Workspace do Databricks | Contributor |
+| Data Factory | Key Vault, se a cópia da rede local for ativada | Key Vault Secrets User |
 | Access Connector do Databricks | `landing` | Storage Blob Data Reader |
 | Access Connector do Databricks | `bronze`, `silver` e `gold` | Storage Blob Data Contributor |
 
 Em um ambiente de teste, dar **Storage Blob Data Contributor** às duas identidades na conta inteira é mais simples.
 
-Nenhuma dessas ligações usa chave ou senha. Se uma fonte futura exigir senha, ela fica no Key Vault.
+Nenhuma dessas ligações usa chave ou senha. A única senha possível é a da rede local, e ela fica no Key Vault.
 
 ## 3. Publicação
 
@@ -40,14 +44,17 @@ Nenhuma dessas ligações usa chave ou senha. Se uma fonte futura exigir senha, 
 
 1. Envie os três arquivos para `landing/vendas/clientes`, `landing/vendas/produtos` e `landing/vendas/vendas`.
 2. Execute `pl_master`.
-3. ⚠ Confira se `pl_landing` terminou sem erro. Com uma pasta vazia, ele falha com a mensagem `Nenhum arquivo em landing/...`.
+3. Confira se `pl_landing` terminou em segundos, sem copiar nada: ele vem desativado, com `Flag = 0` na planilha.
 4. ⚠ Confira `_linha_origem` na bronze: a linha 2 de `vendas.csv` precisa ser Produto 1, Canadá, R$ 32.370,00.
 5. ⚠ Confira se as colunas da bronze chegaram como texto, por exemplo `quantidade` igual a `888.0`, e se `_arquivo_origem` é `vendas.csv`.
 6. Confira o total da fato: 700 vendas e R$ 127.931.598,50.
 7. Envie `vendas.csv` de novo, com o nome `vendas_copia.csv`, e execute `pl_master` de novo: a fato deve continuar com 700 vendas e o mesmo total.
-8. Execute `01_catalogo_tabelas.sql` e `02_permissoes.sql`, e teste o acesso com um usuário de cada grupo.
-9. Ative o gatilho `tr_vendas_diario`, que é publicado parado.
-10. Agende `011 Manutencao Delta` em um job semanal do Databricks.
+8. ⚠ Execute o notebook `012 Agente Vendas`, com o ID do aplicativo do Data Factory em `identidade_pipeline`. Depois, execute `pl_master` de novo: a gravação na gold precisa
+   continuar funcionando com as tabelas registradas.
+9. ⚠ Faça ao agente as duas perguntas do case e rode os testes da aba **Benchmark**.
+10. Execute `01_catalogo_tabelas.sql` e `02_permissoes.sql`, e teste o acesso com um usuário de cada grupo.
+11. Ative o gatilho `tr_vendas_diario`, que é publicado parado.
+12. Agende `011 Manutencao Delta` em um job semanal do Databricks.
 
 ## 5. Alertas no Azure Monitor
 

@@ -1,0 +1,25 @@
+{
+  "name": "ds_rede_local",
+  "properties": {
+    "linkedServiceName": {
+      "referenceName": "ls_rede_local",
+      "type": "LinkedServiceReference"
+    },
+    "description": "Pasta de uma entidade na rede local, com arquivos copiados byte a byte.",
+    "parameters": {
+      "pasta": {
+        "type": "string"
+      }
+    },
+    "type": "Binary",
+    "typeProperties": {
+      "location": {
+        "type": "FileServerLocation",
+        "folderPath": {
+          "value": "@dataset().pasta",
+          "type": "Expression"
+        }
+      }
+    }
+  }
+}

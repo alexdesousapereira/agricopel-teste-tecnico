@@ -1,0 +1,7 @@
+{
+  "name": "ir_local",
+  "properties": {
+    "type": "SelfHosted",
+    "description": "Programa instalado em um computador da rede local, que dá ao Data Factory acesso aos arquivos."
+  }
+}

@@ -13,3 +13,7 @@ enviar_dados = true
 
 # Libera a API do Databricks. O passo 6 do README mostra onde achar o ID. Tire o # do início
 # databricks_account_id = "00000000-0000-0000-0000-000000000000"
+
+# Só para ativar a cópia da rede local (ver o README)
+# pasta_rede   = "\\\\SERVIDOR\\vendas"
+# usuario_rede = "SERVIDOR\\adf_leitura"

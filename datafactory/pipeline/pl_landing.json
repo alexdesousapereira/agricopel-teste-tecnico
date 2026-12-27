@@ -1,7 +1,7 @@
 {
   "name": "pl_landing",
   "properties": {
-    "description": "Confere se os arquivos de cada entidade estão na landing. Se faltar algum, a carga para aqui. Não altera nem move os arquivos.",
+    "description": "Copia os arquivos da rede local para a landing, sem alterá-los. Vem desativado: as linhas da aba Landing têm Flag = 0, e a carga usa os arquivos que já estão na landing.",
     "activities": [
       {
         "name": "Orquestrador",
@@ -73,8 +73,8 @@
           "isSequential": false,
           "activities": [
             {
-              "name": "Listar arquivos",
-              "type": "GetMetadata",
+              "name": "Rede local para Landing",
+              "type": "Copy",
               "dependsOn": [],
               "policy": {
                 "timeout": "0.01:00:00",
@@ -84,64 +84,55 @@
                 "secureInput": false
               },
               "typeProperties": {
-                "dataset": {
-                  "referenceName": "ds_binario",
+                "source": {
+                  "type": "BinarySource",
+                  "storeSettings": {
+                    "type": "FileServerReadSettings",
+                    "recursive": false,
+                    "wildcardFileName": "*",
+                    "deleteFilesAfterCompletion": false
+                  },
+                  "formatSettings": {
+                    "type": "BinaryReadSettings"
+                  }
+                },
+                "sink": {
+                  "type": "BinarySink",
+                  "storeSettings": {
+                    "type": "AzureBlobFSWriteSettings",
+                    "copyBehavior": "PreserveHierarchy"
+                  }
+                },
+                "enableStaging": false
+              },
+              "inputs": [
+                {
+                  "referenceName": "ds_rede_local",
                   "type": "DatasetReference",
                   "parameters": {
-                    "container": {
-                      "value": "@item().SourceStorage",
-                      "type": "Expression"
-                    },
                     "pasta": {
                       "value": "@item().SourceFolder",
                       "type": "Expression"
                     }
                   }
-                },
-                "fieldList": [
-                  "exists",
-                  "childItems"
-                ],
-                "storeSettings": {
-                  "type": "AzureBlobFSReadSettings",
-                  "recursive": false
-                },
-                "formatSettings": {
-                  "type": "BinaryReadSettings"
-                }
-              }
-            },
-            {
-              "name": "Se faltar arquivo",
-              "type": "IfCondition",
-              "dependsOn": [
-                {
-                  "activity": "Listar arquivos",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
                 }
               ],
-              "typeProperties": {
-                "expression": {
-                  "value": "@if(activity('Listar arquivos').output.exists, equals(length(activity('Listar arquivos').output.childItems), 0), true)",
-                  "type": "Expression"
-                },
-                "ifTrueActivities": [
-                  {
-                    "name": "Arquivo ausente",
-                    "type": "Fail",
-                    "dependsOn": [],
-                    "typeProperties": {
-                      "message": {
-                        "value": "@concat('Nenhum arquivo em ', item().SourceStorage, '/', item().SourceFolder)",
-                        "type": "Expression"
-                      },
-                      "errorCode": "ARQUIVO_AUSENTE"
+              "outputs": [
+                {
+                  "referenceName": "ds_binario",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "container": {
+                      "value": "@item().TargetStorage",
+                      "type": "Expression"
+                    },
+                    "pasta": {
+                      "value": "@item().TargetFolder",
+                      "type": "Expression"
                     }
                   }
-                ]
-              }
+                }
+              ]
             }
           ]
         }

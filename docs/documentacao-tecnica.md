@@ -30,7 +30,9 @@ As medições estão em [fonte-dados.md](fonte-dados.md).
 
 ![Arquitetura](arquitetura/arquitetura.png)
 
-O Data Factory orquestra tudo e confere se os arquivos chegaram à landing. O Databricks processa a bronze, a silver e a gold. A planilha `Orquestrador.xlsx` define
+O Terraform cria o ambiente. O Data Factory orquestra tudo, e pode copiar os arquivos da rede local para a landing: essa etapa vem desativada, porque os arquivos do case
+já são enviados pelo Terraform ([ADR 0011](arquitetura/adr/0011-copia-da-rede-local-desativada.md)). O Databricks processa a bronze, a silver e a gold, e o agente **Analista de
+Vendas** responde às perguntas ([ADR 0012](arquitetura/adr/0012-agente-no-consumo.md)). A planilha `Orquestrador.xlsx` define
 quais arquivos, tabelas e notebooks rodam: incluir uma entidade na landing e na bronze é acrescentar uma linha, sem alterar pipeline. As colunas da
 planilha chegam aos notebooks como parâmetros de mesmo nome, e definem se cada carga é `incremental` ou `full`.
 
@@ -42,7 +44,7 @@ O case pede três camadas. **A landing foi acrescentada** para guardar o arquivo
 | Landing | Original | Arquivos gravados em `vendas/<entidade>/`. Não são movidos nem alterados | Pipeline |
 | Bronze | Parquet | Regravada a partir da landing | Engenharia |
 | Silver | Delta | `MERGE` em vendas; cadastros regravados | Engenharia |
-| Gold | Delta | `MERGE` na fato; dimensões e relatórios regravados | Analistas e Power BI |
+| Gold | Delta | `MERGE` na fato; dimensões e relatórios regravados | Diretoria e analistas, pelo agente |
 
 ## 4. Camada bronze
 
@@ -89,6 +91,23 @@ Cada dimensão, a fato e cada relatório têm um notebook próprio, de `005` a `
 
 `rel_vendas_pais_produto` e `rel_desempenho_tipo_cliente` são tabelas prontas, calculadas a partir da fato. A coluna `valor_em_analise` mostra a parte
 do total que depende da pergunta 1.
+
+### Agente Analista de Vendas
+
+É o único ponto de consumo. O notebook `012 Agente Vendas` registra a gold no Unity Catalog e cria um agente Genie com estes elementos:
+
+| Elemento | Conteúdo | Motivo |
+|---|---|---|
+| Tabelas | Fato, cliente e produto | Com os relatórios prontos juntos, haveria dois caminhos para o mesmo número |
+| Instruções | Definição de total, quantidade, unidades e venda em análise | "Quantidade" é ambíguo (pergunta 2) |
+| Joins | `fato_vendas` com `dim_cliente` e com `dim_produto`, muitos para um | O agente não precisa adivinhar as chaves |
+| Exemplos | Questões 01 e 02, vendas em análise e origem de um número | Respostas estáveis nas perguntas mais prováveis |
+| Testes | Questões 01 e 02, com a consulta certa | Medir o agente a cada mudança |
+
+**FATO:** em teste fora da Azure, as consultas das questões 01 e 02 deram os mesmos valores das tabelas de relatório, e nenhum dos dois joins multiplicou vendas.
+
+**Limitação:** o agente gera a consulta a cada pergunta, então pode errar em perguntas diferentes dos exemplos. A resposta mostra o SQL usado, e as tabelas de relatório continuam
+prontas para conferência.
 
 ### Questão 01: vendas por país e produto
 
@@ -164,7 +183,7 @@ A silver e a fato leem a maior `data_venda` já gravada no destino e voltam 3 di
 
 ## 9. Governança e segurança
 
-- Nenhuma credencial no código: o Data Factory e o Databricks usam identidades gerenciadas.
+- Nenhuma credencial no código: o Data Factory e o Databricks usam identidades gerenciadas. A senha da rede local, se usada, fica no Key Vault.
 - O Unity Catalog dá acesso por grupo. `grp-vendas-consumo` só lê a gold, e só a identidade do pipeline escreve.
 - Os dados não são montados em `/mnt`, porque um `mount` fica visível a todo o workspace.
 - Não há dado pessoal nos arquivos (**FATO**): o cliente é um segmento.
@@ -206,7 +225,7 @@ O custo não foi medido, pois não houve execução na Azure.
 3. Juntar os notebooks em um único job do Databricks, acionado pelo Data Factory (questão 04).
 4. Mover o orquestrador da planilha para uma tabela. Um erro de digitação no Excel hoje só aparece na execução.
 5. Publicar por CI/CD, com ambientes separados de desenvolvimento e produção.
-6. Criar o painel no Power BI sobre a gold.
+6. Acompanhar as perguntas feitas ao agente, na aba **Monitor**, e transformar as mais comuns em exemplos.
 
 ## Questão 03: se o volume crescer e os arquivos chegarem todos os dias
 
