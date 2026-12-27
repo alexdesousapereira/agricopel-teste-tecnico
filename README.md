@@ -242,7 +242,7 @@ computador da rede, o **Self-hosted Integration Runtime**, faz a ligação. Esse
 
 1. **Pasta.** Compartilhe uma pasta, como `\\SERVIDOR\vendas`, com três subpastas: `clientes`, `produtos` e `vendas`. Crie um usuário só com leitura, como `adf_leitura`.
 2. **Endereço.** No `terraform.tfvars`, preencha `pasta_rede` e `usuario_rede`, e rode `terraform apply`.
-3. **Programa.** No Data Factory, em **Manage**, **Integration runtimes**, `ir_local`, copie a **Key 1**. Instale o
+3. **Programa.** No Data Factory, em **Manage**, **Integration runtimes**, `ir-local`, copie a **Key 1**. Instale o
    [Integration Runtime](https://www.microsoft.com/download/details.aspx?id=39717) no computador e cole a chave. Ela é uma senha: não a coloque no Git.
 4. **Senha.** No portal, abra o Key Vault `kv-vendas-lake-test`, **Segredos**, **Gerar/Importar**. Nome: `senha-rede-local`. Valor: a senha do usuário do item 1.
 5. **Teste.** Em **Linked services**, `ls_rede_local`, clique em **Test connection**.
@@ -321,7 +321,7 @@ O `terraform apply` pode ser repetido sem risco de duplicar: ele continua de ond
 | Definições do Data Factory | Publicadas pelo Terraform em 26/12/2026, antes da cópia da rede local. **Execução na Azure ainda não registrada** |
 | Cópia da rede local | Definições conferidas. **Não testada com um computador real** |
 | Agente | Formato conferido com a documentação, e consultas iguais aos dois relatórios em teste fora da Azure. **Ainda não criado no Databricks** |
-| Terraform | Aplicado na Azure em 26/12/2026: criou o ambiente `test`. Na remoção, o primeiro `terraform destroy` parou antes do fim. Key Vault, `ir_local` e notebook 012 só foram simulados |
+| Terraform | Aplicado na Azure em 26/12/2026: criou o ambiente `test`. Na remoção, o primeiro `terraform destroy` parou antes do fim. Key Vault, `ir-local` e notebook 012 só foram simulados |
 | Scripts em `databricks/sql` e `000 Setup` | Não executados. Servem à criação manual e apontam para a conta `stvendaslakehousedev` |
 
 ## Onde está cada coisa

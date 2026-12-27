@@ -9,7 +9,7 @@ Os itens marcados com ⚠ são os que mais precisam de validação no ambiente r
 3. Data Factory com identidade gerenciada, conectado ao repositório Git (pasta `datafactory`).
 4. ⚠ Política de rede do Databricks que aceite chamadas de API. Contas criadas a partir de 17/12/2026 bloqueiam a API por padrão, e o Data Factory recebe o erro
    `ingress network policy`. O ajuste é feito em `accounts.azuredatabricks.net`, em Security, Networking.
-5. Só para a cópia da rede local, que vem desativada: Key Vault `kv-vendas-lake-dev` e o programa `ir_local`. O roteiro está no
+5. Só para a cópia da rede local, que vem desativada: Key Vault `kv-vendas-lake-dev` e o programa `ir-local`. O roteiro está no
    [README](../README.md#copiar-os-arquivos-da-rede-local). No lugar do `terraform.tfvars`, preencha a pasta e o usuário em `ls_rede_local.json`.
 6. Um SQL Warehouse serverless, para o agente.
 

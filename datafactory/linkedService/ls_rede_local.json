@@ -1,7 +1,7 @@
 {
   "name": "ls_rede_local",
   "properties": {
-    "description": "Pasta da rede local, lida pelo ir_local. Troque SERVIDOR pelo nome do computador. A senha vem do Key Vault.",
+    "description": "Pasta da rede local, lida pelo ir-local. Troque SERVIDOR pelo nome do computador. A senha vem do Key Vault.",
     "type": "FileServer",
     "typeProperties": {
       "host": "\\\\SERVIDOR\\vendas",
@@ -16,7 +16,7 @@
       }
     },
     "connectVia": {
-      "referenceName": "ir_local",
+      "referenceName": "ir-local",
       "type": "IntegrationRuntimeReference"
     }
   }

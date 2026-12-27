@@ -16,7 +16,7 @@ Em uso real, os arquivos nascem em uma pasta da rede local, que o Data Factory n
 
 ## Decisão
 
-- O `pl_landing` tem uma atividade Copy, da pasta da rede para `landing/vendas/<entidade>`, pelo Self-hosted Integration Runtime `ir_local`.
+- O `pl_landing` tem uma atividade Copy, da pasta da rede para `landing/vendas/<entidade>`, pelo Self-hosted Integration Runtime `ir-local`.
 - As três linhas da aba `Landing` vêm com `Flag = 0`. Com `1`, a cópia passa a rodar, sem alterar o pipeline.
 - A senha do usuário da rede fica no Key Vault.
 

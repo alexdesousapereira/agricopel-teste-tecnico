@@ -63,7 +63,7 @@
 
 - O `pl_landing` passou a copiar os arquivos da rede local, com Copy, e vem desativado na planilha ([ADR 0011](arquitetura/adr/0011-copia-da-rede-local-desativada.md)).
 - O agente Genie **Analista de Vendas** substitui o Power BI como consumo ([ADR 0012](arquitetura/adr/0012-agente-no-consumo.md)). Ainda não criado no Databricks.
-- O Terraform passou a criar o Key Vault e a ligação `ir_local`. Diagrama refeito, com Terraform e agente.
+- O Terraform passou a criar o Key Vault e a ligação `ir-local`. Diagrama refeito, com Terraform e agente.
 - Apresentação refeita no modelo do case, com 14 slides e roteiro de 19,5 minutos.
 - Testes fora da Azure: 55 aprovados, mais 7 simulações do Terraform.
 - Repositório renomeado para `agricopel-teste-tecnico`.
@@ -84,6 +84,12 @@
 ### Documentação da solução em Word e PDF (27/12/2026)
 
 - Criada no modelo do responsável, com as cores e a fonte da apresentação: 18 páginas, com os cinco pipelines desenhados a partir dos JSON, e prints do Data Factory e da liberação da API.
+
+### Correção no `terraform apply` do `test` (27/12/2026)
+
+- O `apply` criou o workspace, o cluster e as conexões, e parou no integration runtime: o Data Factory não aceita sublinhado nesse nome. `ir_local` passou a `ir-local`.
+- O `terraform plan` seguinte passou: 11 itens a criar, nenhum a alterar ou apagar.
+- O grupo `rg-vendas-lakehouse-test-databricks` foi reaproveitado pelo workspace novo e está em uso. Não deve ser apagado.
 
 **Pendências**
 

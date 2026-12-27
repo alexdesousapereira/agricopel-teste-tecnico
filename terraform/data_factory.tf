@@ -46,9 +46,9 @@ resource "azapi_resource" "conexao" {
 # Ligação com a rede local. Só funciona depois de instalar o programa e gravar a senha (ver o README)
 resource "azapi_resource" "ir_local" {
   type      = "Microsoft.DataFactory/factories/integrationRuntimes@2018-06-01"
-  name      = "ir_local"
+  name      = "ir-local"
   parent_id = azurerm_data_factory.principal.id
-  body      = { properties = jsondecode(file("${local.adf}/integrationRuntime/ir_local.json")).properties }
+  body      = { properties = jsondecode(file("${local.adf}/integrationRuntime/ir-local.json")).properties }
 
   schema_validation_enabled = false
 }
