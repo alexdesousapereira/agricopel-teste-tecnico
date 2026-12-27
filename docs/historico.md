@@ -105,7 +105,7 @@
 - `pl_master` executado com sucesso no `test`: 25 clientes, 42 produtos e 700 vendas na bronze; 700 na silver, sem rejeitadas; 700 na gold, com R$ 127.931.598,50.
 - Duas cargas na fato: a primeira incluiu 700 vendas, e a segunda atualizou 70 e não incluiu nenhuma.
 - Agente atualizado no Databricks: três perguntas respondidas com os valores certos e com gráfico.
-- Seção 7, **Evidências de execução**, criada na documentação em Word e PDF.
+- Seção 7, **Evidências de execução**, criada na documentação em Word e PDF, com um exemplo de resposta e o link do agente.
 
 **Pendências**
 

@@ -323,6 +323,10 @@ O `terraform apply` pode ser repetido sem risco de duplicar: ele continua de ond
 
 Os prints e as contagens estão na seção 7 da [documentação da solução](docs/Documentacao_Lakehouse_Vendas.pdf).
 
+Agente em execução: [Analista de Vendas](https://adb-7405614712369363.3.azuredatabricks.net/genie/rooms/01f2020d72cf10fe991f5deb7e6afbe4?o=7405614712369363). O link pede login e só abre para quem tem acesso ao workspace.
+
+![Resposta do agente com gráfico](docs/imagens/evidencia_agente.png)
+
 | Parte | Situação |
 |---|---|
 | Notebooks da bronze, da silver e da gold | Executados na Azure em 27/12/2026, duas vezes: 700 vendas e R$ 127.931.598,50, sem duplicar |
