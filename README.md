@@ -41,10 +41,9 @@ encontra o roteiro em [docs/implantacao.md](docs/implantacao.md).
 | Passo | O que é feito | Tempo de espera |
 |---|---|---|
 | [1 a 4](#1-o-que-você-precisa-ter) | Instalar os programas, baixar o projeto, entrar na conta e configurar | |
-| [5](#5-criar-os-recursos-na-azure) | Criar os recursos na Azure | Alguns minutos |
-| [6](#6-liberar-a-api-do-databricks) | Liberar a API do Databricks, pelo navegador | Até 1 hora, em alguns casos 24 |
-| [7](#7-configurar-o-databricks-e-o-data-factory) | Configurar o Databricks e o Data Factory | Alguns minutos |
-| [8 e 9](#8-executar-o-pipeline) | Executar o pipeline e conferir o resultado | |
+| [5](#5-criar-o-ambiente) | Criar tudo, com um comando | Alguns minutos |
+| [6](#6-se-a-api-do-databricks-estiver-bloqueada) | Só se aparecer o erro de rede: informar o ID da conta do Databricks e repetir o comando | Até 1 hora, em alguns casos 24 |
+| [7 e 8](#7-executar-o-pipeline) | Executar o pipeline e conferir o resultado | |
 
 ### 1. O que você precisa ter
 
@@ -104,10 +103,10 @@ O último comando precisa mostrar o seu usuário e a assinatura em que o ambient
 
 ### 4. Configurar
 
-Entre em `terraform/1-azure` e copie o arquivo de exemplo:
+Entre em `terraform` e copie o arquivo de exemplo:
 
 ```bash
-cd terraform/1-azure
+cd terraform
 cp terraform.tfvars.example terraform.tfvars
 ```
 
@@ -119,13 +118,14 @@ No Prompt de Comando do Windows, use `copy` no lugar de `cp`. Abra o `terraform.
 | `ambiente` | De 2 a 6 letras minúsculas ou números, como `test`. Entra no nome de todos os recursos |
 | `regiao` | Região da Azure, como `eastus` ou `brazilsouth` |
 | `enviar_dados` | `true` para já enviar os três arquivos do case |
+| `databricks_account_id` | Opcional. O ID da sua conta do Databricks, para o Terraform liberar a API sozinho. Se ainda não tem conta, deixe para o passo 6 |
 
 **O nome do ambiente precisa ser só seu.** O armazenamento e o Data Factory têm nomes únicos em toda a Azure. Se `test` já estiver em uso, escolha outro, como `ana01`.
 O nome `dev` é recusado, porque é o do ambiente original do projeto. Nos próximos passos, troque `test` pelo nome que você escolheu.
 
-### 5. Criar os recursos na Azure
+### 5. Criar o ambiente
 
-Ainda em `terraform/1-azure`:
+Ainda em `terraform`:
 
 ```bash
 terraform init
@@ -135,38 +135,43 @@ terraform apply
 
 - `init` baixa os componentes do Terraform.
 - `plan` mostra o que será criado, sem criar nada. Em um ambiente novo, o resumo tem só itens em `add`, com `0 to change` e `0 to destroy`.
-- `apply` cria os recursos, depois que você responde `yes`.
+- `apply` cria tudo, depois que você responde `yes`. Há uma pausa de 3 minutos no meio, para as permissões da Azure começarem a valer.
 
-São criados: grupo de recursos, armazenamento com quatro containers, Data Factory, Databricks, a identidade que liga o Databricks ao armazenamento, as permissões, a planilha
-e os arquivos do case.
+São criados, na Azure: grupo de recursos, armazenamento com quatro containers, Data Factory, Databricks, a identidade que liga o Databricks ao armazenamento, as permissões, a planilha
+e os arquivos do case. Dentro do Databricks e do Data Factory: cluster, notebooks, acesso às camadas, conexões e pipelines.
 
-### 6. Liberar a API do Databricks
+No fim, o terminal mostra os endereços do Databricks e do Data Factory.
 
-Contas do Databricks criadas a partir de 17/12/2026 bloqueiam as chamadas de API até um administrador liberar. O Terraform e o Data Factory dependem dessas chamadas. Em
-contas mais antigas, tente o passo 7 direto e volte aqui se aparecer o erro `ingress network policy`.
+### 6. Se a API do Databricks estiver bloqueada
 
-1. Entre em [accounts.azuredatabricks.net](https://accounts.azuredatabricks.net) com o mesmo usuário. É outro site, diferente do workspace.
-2. Abra **Security**, aba **Networking**, e clique em **Context-based ingress & egress control**.
-3. Em **Workspace level policies**, clique em **Create new network policy** e dê o nome `np-vendas`.
-4. Em **Attached to**, clique em **Manage workspaces** e marque `dbw-vendas-lakehouse-test`.
-5. Na aba **Ingress**, deixe marcado **Allow access from all public IPs**.
-6. Na aba **Egress**, marque **Allow access to all destinations**.
-7. Clique em **Save** e espere. Costuma valer em até 1 hora, mas pode levar 24.
+**Se o passo 5 terminou sem erro, pule para o 7.** Se parou com o erro `ingress network policy`, a parte da Azure já foi criada, e falta liberar a API.
 
-Isso aceita conexões de qualquer endereço, sempre com login e permissão. É adequado para teste. Em produção, restrinja a entrada à tela do Databricks e à identidade do Data Factory.
+Contas do Databricks criadas a partir de 17/12/2026 bloqueiam as chamadas de API até um administrador liberar. O Terraform faz isso, mas precisa do ID da conta:
 
-### 7. Configurar o Databricks e o Data Factory
+1. Entre uma vez em [accounts.azuredatabricks.net](https://accounts.azuredatabricks.net) com o mesmo usuário, para ele ser reconhecido como administrador da conta.
+2. No portal da Azure, abra `dbw-vendas-lakehouse-test` e copie a **URL** do workspace. Abra no navegador essa URL seguida de `/.well-known/databricks-config` e copie o
+   valor de `account_id`. Não use o ID do metastore, que começa com `azure:`.
+3. No `terraform.tfvars`, preencha `databricks_account_id` com esse valor.
+4. Libere a API. O comando cria a política `np-vendas-test`, liga ao workspace e espera 15 minutos:
 
-```bash
-cd ../2-databricks
-terraform init
-terraform plan
-terraform apply
-```
+   ```bash
+   terraform apply "-target=time_sleep.api"
+   ```
 
-São criados: cluster, notebooks, acesso às camadas, conexões e pipelines. No fim, o terminal mostra os endereços do Databricks e do Data Factory.
+5. Crie o que faltou:
 
-### 8. Executar o pipeline
+   ```bash
+   terraform apply
+   ```
+
+O passo 4 é separado porque, sem a liberação, o Terraform não consegue nem ler o que já criou no Databricks. Para o próximo ambiente na mesma conta, preencha o ID antes do passo 5
+do roteiro, e um só `apply` faz tudo.
+
+A liberação costuma valer em até 1 hora, mas pode levar 24. Se o mesmo erro voltar, espere e repita o item 5.
+
+A política aceita conexões de qualquer endereço, sempre com login e permissão. É adequada para teste. Em produção, restrinja a entrada à tela do Databricks e à identidade do Data Factory.
+
+### 7. Executar o pipeline
 
 1. Abra o endereço `data_factory` mostrado no terminal.
 2. Vá em **Author**, **Pipelines**, `pl_master`.
@@ -175,7 +180,7 @@ São criados: cluster, notebooks, acesso às camadas, conexões e pipelines. No 
 
 A execução passa por `pl_landing`, `pl_bronze`, `pl_silver` e `pl_gold`. Se uma etapa falhar, as seguintes não rodam.
 
-### 9. Conferir o resultado
+### 8. Conferir o resultado
 
 No Databricks, crie um notebook SQL, conecte ao cluster `cl-vendas-test` e execute:
 
@@ -207,24 +212,21 @@ Se um valor secreto for parar no Git, apagar o arquivo não basta, porque ele co
 | Uma regra mudou, ou chegou venda com mais de 3 dias de atraso | Execute `pl_master` com `p_modo = completa` |
 | Rodar todo dia, às 5h | Ative o gatilho `tr_vendas_diario`, que é criado parado. |
 | Deixar de carregar uma tabela | Coloque `Flag = 0` na linha dela, na planilha |
-| Mudou um notebook ou pipeline | Rode `terraform apply` em `terraform/2-databricks` |
-| Mudou a planilha | Rode `terraform apply` em `terraform/1-azure` |
+| Mudou um notebook, um pipeline ou a planilha | Rode `terraform apply` em `terraform` |
 
 O arquivo novo precisa ter **outro nome**, como `vendas_2027_01.csv`. Com o mesmo nome, ele substitui o anterior, e as vendas antigas saem da bronze.
 
 ## Apagar o ambiente
 
-Apaga os recursos **e os dados**. A ordem é a inversa da criação. A partir da raiz do projeto:
+Apaga os recursos **e os dados**. A partir da raiz do projeto:
 
 ```bash
-cd terraform/2-databricks
-terraform destroy
-cd ../1-azure
+cd terraform
 terraform destroy
 ```
 
-Não apague os arquivos `terraform.tfstate` antes disso: sem eles, o Terraform não sabe o que criou. Eles guardam a chave do armazenamento, por isso ficam só no seu
-computador e não vão para o Git.
+Não apague o arquivo `terraform.tfstate` antes disso: sem ele, o Terraform não sabe o que criou. Ele guarda a chave do armazenamento, por isso fica só no seu
+computador e não vai para o Git.
 
 ## Problemas comuns
 
@@ -234,8 +236,8 @@ computador e não vão para o Git.
 | `AuthorizationFailed` | O usuário não é Proprietário, ou o login é de outra conta | Confira com `az account show` |
 | `ingress network policy` | A API do Databricks está bloqueada | Faça o passo 6, espere e repita o `apply` |
 | `QuotaExceeded` | A região não tem 4 núcleos livres | Desligue outros clusters, ou peça aumento em **Cotas**, no portal |
-| `SkuNotAvailable` | A região não oferece a máquina | Rode com `terraform apply -var tipo_maquina=OUTRA_MAQUINA` na etapa 2 |
-| Erro de permissão no armazenamento, na etapa 2 | A permissão ainda não chegou | Espere 5 minutos e repita o `apply` |
+| `SkuNotAvailable` | A região não oferece a máquina | Rode com `terraform apply -var tipo_maquina=OUTRA_MAQUINA` |
+| Erro de permissão no armazenamento | A permissão ainda não chegou | Espere 5 minutos e repita o `apply` |
 | `Nenhum arquivo em landing/...` | A pasta da entidade está vazia | Envie o arquivo e execute de novo |
 | Não aparece **Security** no site da conta | O usuário não é administrador da conta do Databricks | Entre com um Administrador Global, em janela anônima |
 | `Vendas fora da janela` maior que 0, no notebook 004 | Chegou venda com mais de 3 dias de atraso | Execute com `p_modo = completa` |
@@ -247,8 +249,8 @@ O `terraform apply` pode ser repetido sem risco de duplicar: ele continua de ond
 | Parte | Situação |
 |---|---|
 | Notebooks da bronze, da silver e da gold | Testados fora da Azure, com Spark 3.5, Delta 3.3 e os três arquivos do case |
-| Definições do Data Factory | Referências e parâmetros conferidos. **Ainda não executadas na Azure** |
-| Terraform | Validado e simulado sem acesso à Azure. **Ainda não aplicado** |
+| Definições do Data Factory | Publicadas no ambiente `test` pelo Terraform. **Ainda não executadas na Azure** |
+| Terraform | Aplicado na Azure em 26/12/2026: criou o ambiente `test`. A remoção com `terraform destroy` ainda não foi testada |
 | Scripts em `databricks/sql` e `000 Setup` | Não executados. Servem à criação manual e apontam para a conta `stvendaslakehousedev` |
 
 ## Onde está cada coisa

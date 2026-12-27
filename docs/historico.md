@@ -53,6 +53,12 @@
 - Avaliados e descartados no mesmo dia: notebooks em Spark SQL e leitura dos arquivos direto do computador.
 - Constituição 4.0.0: vendas com atraso maior que a janela aparecem em um aviso, sem parar a carga.
 
+### Terraform em uma etapa
+
+- As pastas `1-azure` e `2-databricks` viraram uma só. Um `terraform apply` cria o ambiente inteiro. Com o ID da conta do Databricks, ele também cria a política de rede que libera a API.
+- Ambiente `test` criado na Azure em 26/12/2026. A primeira execução parou no bloqueio da API do Databricks. A política de rede resolveu, e o restante foi criado em seguida.
+- O `pl_master` ainda não foi executado na Azure.
+
 **Pendências**
 
 - Publicar e validar o Data Factory e o Unity Catalog na Azure.

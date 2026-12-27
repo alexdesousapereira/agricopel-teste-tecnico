@@ -26,3 +26,20 @@ variable "enviar_dados" {
   type        = bool
   default     = true
 }
+
+variable "tipo_maquina" {
+  description = "Máquina do cluster. O padrão tem 4 núcleos"
+  type        = string
+  default     = "Standard_D4ds_v4"
+}
+
+variable "databricks_account_id" {
+  description = "ID da conta do Databricks, usado para liberar a API. Sem ele, a liberação é manual"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.databricks_account_id == null || can(regex("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", var.databricks_account_id))
+    error_message = "Use o account_id, no formato 00000000-0000-0000-0000-000000000000. O ID do metastore, que começa com azure:, não serve."
+  }
+}

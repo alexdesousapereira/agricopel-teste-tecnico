@@ -1,6 +1,6 @@
 locals {
   projeto = "vendas-lakehouse"
-  raiz    = "${path.module}/../.."
+  raiz    = "${path.module}/.."
 
   tags = {
     projeto  = local.projeto
@@ -63,7 +63,7 @@ resource "azurerm_storage_blob" "dados" {
 
 # ---------- Data Factory e Databricks ----------
 
-# Sem Git: só o dev é ligado ao GitHub. Aqui os pipelines são publicados pelo Terraform, na etapa 2
+# Sem Git: só o dev é ligado ao GitHub. Aqui os pipelines são publicados pelo Terraform
 resource "azurerm_data_factory" "principal" {
   name                = "adf-${local.projeto}-${var.ambiente}"
   resource_group_name = azurerm_resource_group.principal.name
@@ -82,6 +82,9 @@ resource "azurerm_databricks_workspace" "principal" {
   sku                         = "premium"
   managed_resource_group_name = "rg-${local.projeto}-${var.ambiente}-databricks"
   tags                        = local.tags
+
+  # Na remoção, a política só pode ser apagada depois do workspace
+  depends_on = [databricks_account_network_policy.api]
 }
 
 resource "azurerm_databricks_access_connector" "principal" {
@@ -113,4 +116,15 @@ resource "azurerm_role_assignment" "adf_no_databricks" {
   scope                = azurerm_databricks_workspace.principal.id
   role_definition_name = "Contributor"
   principal_id         = azurerm_data_factory.principal.identity[0].principal_id
+}
+
+# As permissões da Azure levam alguns minutos para valer. O Databricks testa o acesso ao criar as external locations
+resource "time_sleep" "permissoes" {
+  create_duration = "180s"
+
+  depends_on = [
+    azurerm_role_assignment.adf_no_lake,
+    azurerm_role_assignment.databricks_no_lake,
+    azurerm_role_assignment.adf_no_databricks,
+  ]
 }

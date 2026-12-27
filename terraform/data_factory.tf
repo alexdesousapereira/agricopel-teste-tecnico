@@ -7,16 +7,16 @@ locals {
       type        = "AzureBlobFS"
       description = "ADLS Gen2 com a identidade gerenciada do Data Factory. Sem chave."
       typeProperties = {
-        url = "https://${local.azure.storage}.dfs.core.windows.net"
+        url = "https://${azurerm_storage_account.lake.name}.dfs.core.windows.net"
       }
     }
     ls_databricks = {
       type        = "AzureDatabricks"
-      description = "Cluster interativo cl-vendas-${local.azure.ambiente}. Autenticação por identidade gerenciada."
+      description = "Cluster interativo cl-vendas-${var.ambiente}. Autenticação por identidade gerenciada."
       typeProperties = {
-        domain              = local.azure.databricks_url
+        domain              = "https://${azurerm_databricks_workspace.principal.workspace_url}"
         authentication      = "MSI"
-        workspaceResourceId = local.azure.databricks_id
+        workspaceResourceId = azurerm_databricks_workspace.principal.id
         existingClusterId   = databricks_cluster.principal.id
       }
     }
@@ -28,7 +28,7 @@ resource "azapi_resource" "conexao" {
 
   type      = "Microsoft.DataFactory/factories/linkedservices@2018-06-01"
   name      = each.key
-  parent_id = local.azure.data_factory_id
+  parent_id = azurerm_data_factory.principal.id
   body      = { properties = each.value }
 
   schema_validation_enabled = false
@@ -39,7 +39,7 @@ resource "azapi_resource" "dataset" {
 
   type      = "Microsoft.DataFactory/factories/datasets@2018-06-01"
   name      = each.key
-  parent_id = local.azure.data_factory_id
+  parent_id = azurerm_data_factory.principal.id
   body      = { properties = jsondecode(file("${local.adf}/dataset/${each.key}.json")).properties }
 
   schema_validation_enabled = false
@@ -51,7 +51,7 @@ resource "azapi_resource" "pipeline" {
 
   type      = "Microsoft.DataFactory/factories/pipelines@2018-06-01"
   name      = each.key
-  parent_id = local.azure.data_factory_id
+  parent_id = azurerm_data_factory.principal.id
   body      = { properties = jsondecode(file("${local.adf}/pipeline/${each.key}.json")).properties }
 
   schema_validation_enabled = false
@@ -62,7 +62,7 @@ resource "azapi_resource" "pipeline" {
 resource "azapi_resource" "pl_master" {
   type      = "Microsoft.DataFactory/factories/pipelines@2018-06-01"
   name      = "pl_master"
-  parent_id = local.azure.data_factory_id
+  parent_id = azurerm_data_factory.principal.id
   body      = { properties = jsondecode(file("${local.adf}/pipeline/pl_master.json")).properties }
 
   schema_validation_enabled = false
@@ -73,7 +73,7 @@ resource "azapi_resource" "pl_master" {
 resource "azapi_resource" "gatilho" {
   type      = "Microsoft.DataFactory/factories/triggers@2018-06-01"
   name      = "tr_vendas_diario"
-  parent_id = local.azure.data_factory_id
+  parent_id = azurerm_data_factory.principal.id
   body = {
     properties = {
       for chave, valor in jsondecode(file("${local.adf}/trigger/tr_vendas_diario.json")).properties : chave => valor

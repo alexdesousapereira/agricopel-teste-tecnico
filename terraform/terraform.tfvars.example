@@ -10,3 +10,6 @@ regiao = "eastus"
 
 # Envia os três arquivos do case para landing/vendas
 enviar_dados = true
+
+# Libera a API do Databricks. O passo 6 do README mostra onde achar o ID. Tire o # do início
+# databricks_account_id = "00000000-0000-0000-0000-000000000000"
