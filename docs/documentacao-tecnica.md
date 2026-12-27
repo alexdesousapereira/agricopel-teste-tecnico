@@ -222,44 +222,67 @@ O custo não foi medido, pois não houve execução na Azure.
 
 1. **RECOMENDAÇÃO:** resolver as perguntas 1 e 3 antes de usar os números em decisões.
 2. Confirmar com o solicitante o maior atraso possível de uma venda e ajustar `FilterDays` na planilha.
-3. Juntar os notebooks em um único job do Databricks, acionado pelo Data Factory (questão 04).
+3. Levar a orquestração para um job do Databricks (questão 04).
 4. Mover o orquestrador da planilha para uma tabela. Um erro de digitação no Excel hoje só aparece na execução.
 5. Publicar por CI/CD, com ambientes separados de desenvolvimento e produção.
 6. Acompanhar as perguntas feitas ao agente, na aba **Monitor**, e transformar as mais comuns em exemplos.
 
 ## Questão 03: se o volume crescer e os arquivos chegarem todos os dias
 
-Nesta ordem:
+**RECOMENDAÇÃO:** revisar nesta ordem. O primeiro problema é a releitura, e não o tamanho do cluster.
 
-1. **Bronze completa.** É o primeiro limite: toda carga lê a landing inteira. Passaria a ler só os arquivos novos, com o *Auto Loader* do Databricks.
-2. **Leitura da bronze pela silver.** A data da venda é texto na bronze, então o filtro lê a tabela toda. Com a bronze incremental, bastaria ler as linhas novas.
-3. **Arquivos muito grandes.** A numeração das linhas ordena cada arquivo em uma única tarefa. Dividir o arquivo na origem resolveria.
-4. **Fato.** Com muitos GB, usar *liquid clustering* por data, em vez de partições fixas.
-5. **Relatórios.** Atualizar só os grupos alterados, em vez de recalcular tudo.
-6. **Cluster.** Mais nós com autoescala, depois de medir. Aumentar o cluster antes de corrigir os itens acima só esconderia o problema.
+| Ordem | Componente | Hoje (**FATO**) | Com mais volume | Por quê |
+|---|---|---|---|---|
+| 1 | Bronze | Relê todos os arquivos da landing a cada carga | *Auto Loader* lê só os arquivos novos e acrescenta as linhas, com a data de ingestão | O custo cresce todo dia, mesmo que o arquivo do dia seja pequeno |
+| 2 | Silver | Lê a bronze inteira para achar as vendas recentes, porque a data é texto | Ler só o lote novo da bronze | Mesmo motivo |
+| 2 | `MERGE` da silver e da fato | Procura o `id_venda` na tabela toda | Incluir na condição a faixa de `data_venda` da carga | Com a data, o Delta abre só os meses recentes |
+| 3 | Fato | Sem partição | Agrupar por `data_venda`, conforme a próxima tabela | As consultas filtram por período |
+| 4 | Relatórios | Recalculados por inteiro | Recalcular só os meses que mudaram | O histórico não muda todo dia |
+| 5 | Cluster | Um nó | Autoescala, depois de medir | Aumentar antes só esconderia a releitura |
+
+Um arquivo muito grande também é um limite: a numeração das linhas ordena cada arquivo em uma única tarefa. Dividir o arquivo na origem resolve.
+
+### Particionamento
+
+| Fase | Estratégia | Motivo |
+|---|---|---|
+| Hoje: 700 vendas | Sem partição | São cerca de 44 vendas por mês. Dividir cria arquivos minúsculos |
+| Crescendo, até cerca de 1 TB por tabela | *Liquid clustering* por `data_venda` | Agrupa os dados sem pastas fixas, e a chave pode mudar depois |
+| Acima de 1 TB | Partição por ano e mês, se cada mês tiver ao menos 1 GB. Se não, manter o *liquid clustering* | Permite pular e apagar meses inteiros |
+
+- As faixas seguem a documentação do Databricks: não particionar tabelas com menos de 1 TB, ter ao menos 1 GB por partição e preferir *liquid clustering* em tabelas novas
+  ([particionamento](https://learn.microsoft.com/azure/databricks/tables/partitions), [liquid clustering](https://learn.microsoft.com/azure/databricks/delta/clustering)).
+- Partição e *liquid clustering* não funcionam juntos na mesma tabela.
+- Não dividir também por cliente ou produto: o número de pastas se multiplica.
+- **FATO:** a `silver.vendas` já é particionada por ano e mês (`PartitionBy`, na planilha), mais do que o volume atual pede. Funciona, mas pode ser simplificada.
+- Em todas as fases: filtrar pela data, ler só as colunas usadas, rodar `OPTIMIZE` toda semana e `VACUUM` com 30 dias de histórico.
 
 O modelo da gold, as regras de qualidade e o identificador da venda não mudariam.
 
 ## Questão 04: Data Factory ou orquestração nativa do Databricks
 
-**RECOMENDAÇÃO:** manter o Data Factory como orquestrador principal e passar a sequência de notebooks para um único job do Databricks, acionado por ele.
+**RECOMENDAÇÃO:** para este cenário, usar a orquestração nativa do Databricks (*Lakeflow Jobs*). Todo o tratamento já está nele, e os arquivos já chegam ao lake: hoje o Data Factory
+só chama notebooks.
 
-| Critério | Data Factory | Jobs do Databricks | Modelo recomendado |
-|---|---|---|---|
-| Custo | Cobra por atividade. O cluster interativo tem preço maior por hora que o de job | Tarefas do mesmo job dividem o cluster | Um cluster por execução |
-| Operação | Bom para mover arquivos entre sistemas. Pouco detalhe do que falhou no notebook | Repete só a tarefa que falhou | Ingestão no Data Factory e tratamento no Databricks |
-| Governança | Identidade gerenciada e monitoramento da Azure | Linhagem no Unity Catalog | Uma entrada única, com linhagem na silver e na gold |
+| Critério | Data Factory (entregue) | Job do Databricks (recomendado) |
+|---|---|---|
+| Custo | Cobra por atividade, e os notebooks usam um cluster interativo, com preço maior por hora | Cluster de job, com preço menor, dividido entre as tarefas e desligado no fim |
+| Operação | A falha aparece no pipeline, e o detalhe, no Databricks | Mostra as duas coisas juntas, repete só a tarefa que falhou e pode iniciar quando um arquivo chega |
+| Governança | Permissões e histórico em duas ferramentas | Tarefas, tabelas, agente e linhagem em uma só |
 
-Se o Databricks for o único destino e as fontes continuarem sendo só arquivos no lake, a orquestração nativa sozinha é mais simples, e o Data Factory pode sair. Com fontes
-variadas, como bancos locais e SaaS, ele se paga pelos conectores.
+**Por que a entrega usa o Data Factory:** é a tecnologia de referência do case, e o pedido inclui o pipeline exportado em JSON.
 
-A versão entregue aciona um notebook por tabela, na ordem da planilha. É fácil de ler e de reprocessar, mas são 12 execuções de notebook, uma por linha da planilha. O job único é o próximo passo.
+**Quando manter o Data Factory:** para buscar dados fora da Azure, como a pasta da rede local do `pl_landing`, que o Databricks não alcança sem uma ligação de rede, ou de muitos
+sistemas diferentes. Nesse caso, ele copia para a landing, e a chegada do arquivo inicia o job.
+
+**Como seria a mudança:** um job com uma tarefa por linha da planilha, na mesma ordem, criado pelo Terraform. Os notebooks e os parâmetros continuam iguais. **Ainda não foi construído**, e o
+custo dos dois modelos não foi medido.
 
 ## Riscos
 
 | Risco | Impacto | Mitigação |
 |---|---|---|
-| Vendas em análise serem duplicidade | Total 17,9% maior que o real | `valor_em_analise` nos relatórios e pergunta 1 |
+| Vendas em análise serem duplicidade | O total cairia 17,9% | `valor_em_analise` nos relatórios e pergunta 1 |
 | Correção de venda sem identificador | Valor contado duas vezes | Pergunta 3 |
 | Definições do Data Factory não executadas na Azure | Ajustes na implantação | Roteiro com validações em [implantacao.md](implantacao.md) |
 | Planilha editada com erro | Etapa não roda ou falha | Planilha gerada por script e versionada no Git |

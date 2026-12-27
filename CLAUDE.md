@@ -7,6 +7,7 @@
 - Os parâmetros dos notebooks têm o nome das colunas do orquestrador. Mudou a planilha, mude também o `pl_*.json` e o padrão do notebook.
 - O consumo é só pelo agente Genie, criado pelo notebook `012 Agente Vendas`. Não há Power BI. Mudou instrução, join ou exemplo, mude no notebook.
 - A apresentação é gerada por `local/gerar_apresentacao.py`, dentro do modelo do case.
+- `docs/Documentacao_Lakehouse_Vendas` (Word e PDF) é gerada por `local/gerar_documentacao.py`, e o texto fica em `local/conteudo_documentacao.py`. Os desenhos dos pipelines vêm de `local/gerar_imagens.py`: mudou um `pl_*.json`, gere de novo.
 - O projeto roda na Azure. `local/`, `tests/` e o Docker servem só para testar neste computador: estão no `.gitignore` e não vão para o GitHub.
 - Só vendas é incremental: maior `data_venda` do destino menos `FilterDays`, com `MERGE` na silver e na fato. Bronze em Parquet; silver e gold em Delta.
 - Teste em Docker (ver `local/README.md`). Rode os arquivos de teste em contêineres paralelos: `test_cargas.py` leva alguns minutos.

@@ -1,4 +1,5 @@
 # Contas do Databricks criadas a partir de 17/12/2026 bloqueiam a API até existir uma política de rede que a libere.
+# A API da conta tem outra trava, a account-policy, que só se libera pela tela (README, passo 6)
 # Só é criada quando databricks_account_id é informado. Exige administrador da conta do Databricks
 locals {
   liberar_api = var.databricks_account_id == null ? 0 : 1

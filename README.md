@@ -5,6 +5,8 @@ agente do Databricks responde em português às duas perguntas: vendas por país
 
 ![Arquitetura](docs/arquitetura/arquitetura.png)
 
+**Documentação da solução, com os pipelines explicados e o passo a passo:** [PDF](docs/Documentacao_Lakehouse_Vendas.pdf) ou [Word](docs/Documentacao_Lakehouse_Vendas.docx).
+
 | Camada | Formato | Quem processa | Código |
 |---|---|---|---|
 | Landing | Original (CSV e JSON) | Arquivos enviados pelo Terraform ou, se ativado, copiados da rede local pelo Data Factory | [pl_landing](datafactory/pipeline/pl_landing.json) |
@@ -170,6 +172,20 @@ do roteiro, e um só `apply` faz tudo.
 
 A liberação costuma valer em até 1 hora, mas pode levar 24. Se o mesmo erro voltar, espere e repita o item 5.
 
+**Se o erro citar `account's ingress network policy`**, o bloqueio é na API da conta, e não na do workspace. O Terraform não consegue liberar, porque usa essa mesma API. Libere pela tela, uma vez por conta:
+
+1. Em [accounts.azuredatabricks.net](https://accounts.azuredatabricks.net), abra **Security**, **Networking**, **Context-based ingress & egress control**.
+2. Em **Account level policy**, clique em `account-policy`. Não apague as regras que já existem.
+3. Em **Allow rules**, clique em **Add rule** e preencha: acesso **Account API**, permissão **Read + write**, identidade **Selected identities** com o usuário que roda o Terraform, e
+   origem **All public IPs**.
+4. Clique em **Confirm** e depois em **Save**, no fim da página. Espere a liberação valer e repita o comando que falhou.
+
+<img src="docs/imagens/print_regra_api.png" alt="Regra que libera a API da conta" width="340">
+
+A política deve ficar com duas regras (o usuário da imagem é um exemplo):
+
+![Política da conta com duas regras](docs/imagens/print_account_policy.png)
+
 A política aceita conexões de qualquer endereço, sempre com login e permissão. É adequada para teste. Em produção, restrinja a entrada à tela do Databricks e à identidade do Data Factory.
 
 ### 7. Executar o pipeline
@@ -283,7 +299,8 @@ computador e não vai para o Git.
 |---|---|---|
 | `StorageAccountAlreadyTaken` ou nome em uso | Outra pessoa já usa esse nome | Escolha outro `ambiente` no `terraform.tfvars` |
 | `AuthorizationFailed` | O usuário não é Proprietário, ou o login é de outra conta | Confira com `az account show` |
-| `ingress network policy` | A API do Databricks está bloqueada | Faça o passo 6, espere e repita o `apply` |
+| `workspace's ingress network policy` | A API do workspace está bloqueada | Faça o passo 6, espere e repita o `apply` |
+| `account's ingress network policy` | A API da conta está bloqueada | Libere a `account-policy` pela tela, no fim do passo 6 |
 | `QuotaExceeded` | A região não tem 4 núcleos livres | Desligue outros clusters, ou peça aumento em **Cotas**, no portal |
 | `SkuNotAvailable` | A região não oferece a máquina | Rode com `terraform apply -var tipo_maquina=OUTRA_MAQUINA` |
 | Erro de permissão no armazenamento | A permissão ainda não chegou | Espere 5 minutos e repita o `apply` |
@@ -311,6 +328,7 @@ O `terraform apply` pode ser repetido sem risco de duplicar: ele continua de ond
 
 | Caminho | Conteúdo |
 |---|---|
+| [docs/Documentacao_Lakehouse_Vendas.pdf](docs/Documentacao_Lakehouse_Vendas.pdf) | Documentação de negócio e técnica, em PDF e Word |
 | [docs/documentacao-tecnica.md](docs/documentacao-tecnica.md) | Os 12 tópicos do case e as questões 01 a 04 |
 | [docs/arquitetura/adr](docs/arquitetura/adr) | Decisões, com alternativas e consequências |
 | [docs/fonte-dados.md](docs/fonte-dados.md) | O que foi medido nos arquivos |

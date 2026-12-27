@@ -69,6 +69,22 @@
 - Repositório renomeado para `agricopel-teste-tecnico`.
 - O `terraform destroy` do ambiente `test` parou antes do fim: restaram o workspace, o grupo de recursos e a política de rede.
 
+### Questões 03 e 04 revistas
+
+- Questão 03 com estratégia de particionamento por faixa de volume.
+- Questão 04: a recomendação passou do modelo misto para a orquestração nativa do Databricks, a pedido do responsável. A entrega continua com o Data Factory.
+- Apresentação reorganizada em pedido, solução, respostas, evolução e conclusão: 18 slides e 19,5 minutos.
+
+### Bloqueio da API da conta do Databricks (27/12/2026)
+
+- O `terraform plan` do `test` parou em `account's ingress network policy`. A trava é a `account-policy`, diferente da política do workspace, e só se libera pela tela. README corrigido.
+- Com a regra criada na tela, a API abriu em menos de 1 hora, e o `terraform plan` passou: 62 itens a criar.
+- O workspace antigo deixou na Azure o grupo `rg-vendas-lakehouse-test-databricks`, que precisa ser resolvido antes do próximo `apply`.
+
+### Documentação da solução em Word e PDF (27/12/2026)
+
+- Criada no modelo do responsável, com as cores e a fonte da apresentação: 18 páginas, com os cinco pipelines desenhados a partir dos JSON, e prints do Data Factory e da liberação da API.
+
 **Pendências**
 
 - Publicar e validar o Data Factory e o Unity Catalog na Azure.
