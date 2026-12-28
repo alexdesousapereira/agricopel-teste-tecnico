@@ -107,6 +107,11 @@
 - Agente atualizado no Databricks: três perguntas respondidas com os valores certos e com gráfico.
 - Seção 7, **Evidências de execução**, criada na documentação em Word e PDF, com um exemplo de resposta e o link do agente.
 
+### Apresentação mais curta e focada em resultados (27/12/2026)
+
+- Saíram três slides: recarga, rastreabilidade e perguntas ao solicitante. Os temas continuam na documentação e nas notas.
+- O slide 6 mostra os seis problemas dos dados e o tratamento de cada um. O 7 separa problema, impacto e tratamento. São 16 slides e 17 minutos.
+
 **Pendências**
 
 - Rodar os testes da aba **Benchmark** do agente e validar as permissões com usuários reais.
